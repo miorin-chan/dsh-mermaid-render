@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <rect x="4" y="4" width="28" height="28" rx="8" fill="url(#dsh-mmd-bg)" fill-opacity="0.14" stroke="url(#dsh-mmd-stroke)" stroke-width="1.5"/>
+  <path d="M18 14.5V18.5M18 18.5H12.5V21.5M18 18.5H23.5V21.5" stroke="url(#dsh-mmd-stroke)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="13.5" y="9.5" width="9" height="5" rx="2" fill="url(#dsh-mmd-stroke)"/>
+  <rect x="8.5" y="21.5" width="8" height="5" rx="2" fill="url(#dsh-mmd-stroke)" fill-opacity="0.85"/>
+  <rect x="19.5" y="21.5" width="8" height="5" rx="2" fill="url(#dsh-mmd-stroke)" fill-opacity="0.65"/>
+  <defs>
+    <linearGradient id="dsh-mmd-bg" x1="6" y1="6" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6EB8FF"/>
+      <stop offset="1" stop-color="#4A65E8"/>
+    </linearGradient>
+    <linearGradient id="dsh-mmd-stroke" x1="8" y1="8" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5AA5FA"/>
+      <stop offset="1" stop-color="#4B5CE6"/>
+    </linearGradient>
+  </defs>
+</svg>

@@ -1,0 +1,7 @@
+# Activates the Mermaid rendering service and its scene sub-plugin rows.
+# Each subpath row toggles its scene live without restarting DSH.
+- insert:
+    - id: dsh-mermaid-render
+      name: '@miorin/dsh-mermaid-render'
+    - id: dsh-mermaid-render-chat
+      name: '@miorin/dsh-mermaid-render/chat'

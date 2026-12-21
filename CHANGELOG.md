@@ -1,0 +1,11 @@
+# Changelog
+
+All notable changes to `@miorin/dsh-mermaid-render` are documented in this file.
+
+## 0.1.0
+
+- Add the `dshMermaidRender` Client service powered by `pele@1.13.0` via an on-demand `client.pele.js` chunk.
+- Provide the optional DSH-native `DiagramCard` view shell with source/diagram toggle,
+  pan/zoom, fullscreen lightbox, theme-preserving SVG/PNG export, and calm error fallback.
+- Add the toggleable `@miorin/dsh-mermaid-render/chat` subpath scene row covering `mermaid` and `mmd` fences
+  across Chat views.

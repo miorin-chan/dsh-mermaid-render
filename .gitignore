@@ -1,0 +1,8 @@
+/node_modules/
+/index.js
+/client.js
+/client.pele.js
+/lib/
+/scripts/build.mjs
+/scripts/sync-types.mjs
+*.tgz

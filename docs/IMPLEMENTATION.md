@@ -1,0 +1,49 @@
+# 实现说明
+
+产品目标与验收标准见[产品设计](../DESIGN.md)。
+
+## 单包多插件行机制
+
+DSH `0.3.0-rc.4` 的 `dsh-app-boot` 对包内子路径行（如 `@miorin/dsh-mermaid-render/chat`）原生支持独立的
+`locale/*.json` 与 `icon` 导出，而 `dsh-client-modules` 仅挂载包根条目对应的 `client.js`（跳过子路径行）。
+据此，本 bundle 采用「Host 子路径激活行 + Client 根包服务与按需场景装配」架构：
+
+- **Host 根行（`src/host/index.ts` → `index.js`）**：
+  通过 `ctx.provide('dshMermaidRenderHost', registry)` 提供带引用计数的场景注册表，
+  并通过 `ctx.connection.fetch.register` 注册认证只读路由 `GET /api/dsh-mermaid-render.scenes`，
+  返回当前活跃的场景 ID 列表（`Cache-Control: no-store`），不占用常驻 SSE 连接。
+- **Host 子路径行（`src/lib/chat.ts` → `lib/chat.js`，导出为 `./chat`）**：仅声明 `inject = ['dshMermaidRenderHost']`，
+  在 `ctx.effect` 中调用 `ctx.dshMermaidRenderHost.activate('chat')`。
+  关闭该行时 Cordis 自动释放激活；关闭根行时子行自动挂起，同时浏览器模块表卸载整个 Client 模块。
+- **Client 根包（`src/client/index.tsx` → `client.js`）**：
+  - 通过 `ctx.provide('dshMermaidRender', service)` 向同页任意插件公开渲染服务与可选的 `DiagramCard` 视图壳；
+  - 启动时以及收到 `ctx.remote.$on('plugin-manager/changed')` 或 `ctx.on('connection/reset')` 时拉取
+    `GET /api/dsh-mermaid-render.scenes`，按差量挂载/卸载各场景模块的插槽注册，实现零重启热开关。
+
+## 引擎与按需懒加载
+
+- `src/client/pele-chunk.ts` 由定制 `scripts/build.mts`（已在工作区 `tools/dsh-plugin-ts/policy.json`
+  的 `exemptSync` 中登记）单独打包压缩为同目录的 `client.pele.js`（DSH 包内 chunk 协议：
+  `window.__ModuleLoader__.load({ id, chunk: 'client.pele.js', factory })`）。
+- `client.js` 仅在首次实际渲染定型且进入视口附近的 Mermaid 代码块时调用 `require.async('./client.pele.js')`，
+  对不含 Mermaid 的会话无额外下载与解析开销。
+- 每次调用 `render()` / `mount()` 均强制锁定 `links: false`、`images: false` 以及源码长度、SVG 长度和最大边数上限。
+- `exportSvg()` 与 `exportPng()` 在导出前读取当前元素的 `getComputedStyle` 并递归展开 `--pele-*` 变量，
+  将其内联进根 `<svg style="...">`，同时在 PNG 栅格化时以解析后的 `--pele-bg` 铺底，确保深色主题导出后仍清晰可读。
+
+## 会话场景接入（`src/client/scenes/chat.tsx`）
+
+向 `conversation.chat.markdown.fence`（`hoc` 插槽）注册 `mermaid` 与 `mmd` 两个语言键，直接把 `code`、`meta`、
+`streaming` 与宿主传入的原生代码卡片 `children` 交给 `ctx.dshMermaidRender.DiagramCard`。
+卡片根节点及全屏灯箱内容均标记 `data-archive-safe=""`，以兼容只读归档会话浏览。
+
+## 升级验证点
+
+DSH 升级后重点复核：
+
+1. `dsh-app-boot` 子路径元数据解析（`./chat/locale/*.json` 与 `./chat/icon`）在插件页展示正常；
+2. `dsh-client-modules` 包内分块路由（`/plugins/@miorin/dsh-mermaid-render/client.pele.js`）与
+   `require.async` 正常加载；
+3. `conversation.chat.markdown.fence` 插槽签名、`ctx.connection.fetch.register`、
+   `plugin-manager/changed` 转发事件以及 `@deepseek-ai/dsh-client-ui-primitives` 导出的 `Modal` / `Menu`
+   / `Tooltip` / 图标与 `--dsw-alias-*` 主题变量保持兼容。

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Mermaid no chat",
+    "description": "Renderiza blocos de código mermaid e mmd nas conversas como diagramas SVG interativos adaptados ao tema."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "チャット内 Mermaid 描画",
+    "description": "会話内の mermaid および mmd コードブロックをテーマ連動のインタラクティブ SVG 図として描画します。"
+  }
+}

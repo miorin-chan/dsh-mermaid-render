@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Servicio de renderizado Mermaid",
+    "description": "Servicio ligero de renderizado Mermaid y tarjeta compartida con Pele, con sub-plugins por escena activables."
+  }
+}

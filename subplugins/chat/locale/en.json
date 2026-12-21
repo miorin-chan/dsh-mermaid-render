@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Mermaid in chat",
+    "description": "Renders mermaid and mmd code blocks in conversations as interactive theme-aware SVG diagrams."
+  }
+}

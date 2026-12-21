@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Mermaid renderer",
+    "description": "Lightweight Mermaid rendering service and shared diagram card powered by Pele, with toggleable scene sub-plugins."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "会话 Mermaid 渲染",
+    "description": "将会话中的 mermaid 与 mmd 代码块渲染为随主题联动的交互式 SVG 图表。"
+  }
+}

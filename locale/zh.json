@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Mermaid 渲染服务",
+    "description": "基于 Pele 的轻量 Mermaid 渲染服务与共享图表视图壳，按场景通过独立子插件行启用。"
+  }
+}

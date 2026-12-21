@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Service de rendu Mermaid",
+    "description": "Service léger de rendu Mermaid et carte de diagramme partagée avec Pele, avec sous-plugins activables par scène."
+  }
+}
