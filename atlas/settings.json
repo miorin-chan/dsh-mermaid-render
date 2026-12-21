@@ -5,6 +5,7 @@
     {
       "id": "detail",
       "control": "detail",
+      "group": "@miorin/dsh-atlas-profile#read",
       "title": {
         "de": "Mermaid-Rendering-Dienst",
         "en": "Mermaid renderer",
