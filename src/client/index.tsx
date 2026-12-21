@@ -21,7 +21,7 @@ import { mountChatScene } from './scenes/chat.js'
 import { decodeUtf8Bytes } from './scenes/document.js'
 import { mountFileScene } from './scenes/file.js'
 import { mountMarkdownScene, resolveMarkdownImageUrl, splitFrontmatter } from './scenes/markdown.js'
-import { createMermaidRenderService, parseFenceTitle, toMermaidRenderError } from './service.js'
+import { applyMaxHeightAspect, createMermaidRenderService, parseFenceTitle, toMermaidRenderError } from './service.js'
 import { MERMAID_STYLES } from './styles.js'
 import { inlineThemeVariables, parseSvgDimensions, resolveCssValue } from './theme.js'
 import type { MermaidRenderService } from './types.js'
@@ -133,6 +133,7 @@ export function apply(ctx: Context): void {
 
 /** Internal helpers exposed for deterministic unit tests. */
 export const __test = {
+  applyMaxHeightAspect,
   createMermaidRenderService,
   decodeUtf8Bytes,
   fetchActiveScenes,

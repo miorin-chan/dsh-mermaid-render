@@ -156,18 +156,16 @@ export const MERMAID_STYLES = `
 }
 
 .dsh-mmd-card[data-variant="inline"] .dsh-mmd-stage {
+  --dsh-mmd-max-h: 448px;
   max-height: 480px;
 }
 
 .dsh-mmd-stage > svg.pele,
 .dsh-mmd-modal-stage > svg.pele {
   display: block;
+  flex: none;
   max-width: 100%;
   height: auto;
-}
-
-.dsh-mmd-card[data-variant="inline"] .dsh-mmd-stage > svg.pele {
-  max-height: 448px;
 }
 
 .dsh-mmd-loading {
@@ -248,16 +246,13 @@ export const MERMAID_STYLES = `
 }
 
 .dsh-mmd-modal-stage {
+  --dsh-mmd-max-h: calc(min(72vh, 720px) - 32px);
   width: 100%;
   height: min(72vh, 720px);
   padding: 16px;
   box-sizing: border-box;
   border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-markdown-code-block);
-}
-
-.dsh-mmd-modal-stage > svg.pele {
-  max-height: 100%;
 }
 
 .dsh-mmd-doc {

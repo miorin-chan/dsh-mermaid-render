@@ -90,6 +90,24 @@ function cloneNaturalSvg(svg: SVGSVGElement): string {
   return clone.outerHTML
 }
 
+/**
+ * Translate a container's `--dsh-mmd-max-h` cap into an aspect-preserving inline
+ * `max-width` on Pele's `<svg>` so its DOM box matches the rendered diagram ratio.
+ * Prevents Pele's zoom engine from miscomputing `fit = rect.width / naturalWidth`
+ * and jumping in size on the first zoom step for tall diagrams.
+ */
+export function applyMaxHeightAspect(
+  container: Element,
+  result: { readonly width: number; readonly height: number },
+): void {
+  if (result.width <= 0 || result.height <= 0 || typeof getComputedStyle !== 'function') return
+  const svg = container.firstElementChild
+  if (!svg || svg.localName !== 'svg' || !('style' in svg)) return
+  const maxHeight = getComputedStyle(container).getPropertyValue('--dsh-mmd-max-h').trim()
+  if (!maxHeight) return
+  ;(svg as SVGSVGElement).style.maxWidth = `min(100%, calc(var(--dsh-mmd-max-h) * ${result.width / result.height}))`
+}
+
 export interface CreateServiceOptions {
   readonly loadChunk?: (() => Promise<PeleChunkModule>) | undefined
   readonly createCard: (service: MermaidRenderService) => ComponentType<MermaidDiagramCardProps>
@@ -161,13 +179,18 @@ export function createMermaidRenderService({ loadChunk, createCard }: CreateServ
     async mount(container, code, options = {}) {
       const pele = await getChunk()
       container.classList.add(THEME_CLASS)
+      let mounted: ReturnType<typeof pele.mount> | undefined
       const toMountOptions = (opts: MermaidMountOptions) => ({
         ...safePeleOptions(opts),
         zoom: opts.zoom ?? { always: true, controls: false },
-        onRender: opts.onRender ? (res: PeleChunk.RenderResult) => opts.onRender?.(toRenderResult(res)) : undefined,
+        onRender: (res: PeleChunk.RenderResult) => {
+          applyMaxHeightAspect(container, res)
+          mounted?.zoom?.refresh()
+          opts.onRender?.(toRenderResult(res))
+        },
         onError: opts.onError ? (err: unknown) => opts.onError?.(toMermaidRenderError(err)) : undefined,
       })
-      const mounted = pele.mount(container, code, toMountOptions(options))
+      mounted = pele.mount(container, code, toMountOptions(options))
       const handle: MermaidMountedHandle = {
         get result() { return mounted.result ? toRenderResult(mounted.result) : undefined },
         get source() { return mounted.source },

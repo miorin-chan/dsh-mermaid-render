@@ -93,6 +93,7 @@ const plugin = rootEntry.factory(clientRequire) as {
   inject: string[]
   apply: (ctx: unknown) => void
   __test: {
+    applyMaxHeightAspect: (container: unknown, result: { width: number; height: number }) => void
     createMermaidRenderService: (opts: {
       loadChunk?: () => Promise<typeof peleExports>
       createCard: (svc: unknown) => () => null
@@ -235,6 +236,30 @@ test('theme helpers recursively expand CSS variables, inline them onto SVG, and 
   assert.equal(plugin.__test.resolveMarkdownImageUrl('http://localhost:8080/', '/repo/spec.md', '//unc/share.png'), undefined)
   assert.equal(plugin.__test.resolveMarkdownImageUrl('http://localhost:8080/', '/repo/spec.md', '%E0%A4%A'), undefined)
   assert.equal(plugin.__test.resolveMarkdownImageUrl('file:///tmp/', '/repo/spec.md', './a.png'), undefined)
+
+  // applyMaxHeightAspect translates --dsh-mmd-max-h into an aspect-preserving max-width on svg.pele.
+  const globalWithCs = globalThis as { getComputedStyle?: (el: unknown) => { getPropertyValue(name: string): string } }
+  const prevGetComputedStyle = globalWithCs.getComputedStyle
+  try {
+    let fakeMaxH = '448px'
+    globalWithCs.getComputedStyle = () => ({ getPropertyValue: (name: string) => (name === '--dsh-mmd-max-h' ? fakeMaxH : '') })
+    const svg = { localName: 'svg', style: { maxWidth: '100%' } }
+    plugin.__test.applyMaxHeightAspect({ firstElementChild: svg }, { width: 108, height: 1120 })
+    assert.equal(svg.style.maxWidth, `min(100%, calc(var(--dsh-mmd-max-h) * ${108 / 1120}))`)
+
+    // Containers without --dsh-mmd-max-h (e.g. document variant) keep their existing max-width untouched.
+    fakeMaxH = ''
+    const docSvg = { localName: 'svg', style: { maxWidth: '100%' } }
+    plugin.__test.applyMaxHeightAspect({ firstElementChild: docSvg }, { width: 108, height: 1120 })
+    assert.equal(docSvg.style.maxWidth, '100%')
+
+    // Zero or negative dimensions are ignored safely.
+    fakeMaxH = '448px'
+    plugin.__test.applyMaxHeightAspect({ firstElementChild: docSvg }, { width: 0, height: 1120 })
+    assert.equal(docSvg.style.maxWidth, '100%')
+  } finally {
+    globalWithCs.getComputedStyle = prevGetComputedStyle
+  }
 })
 
 test('registers service, hot-toggles chat, file, and markdown scenes on plugin-manager/changed, and cleans up completely', async () => {
