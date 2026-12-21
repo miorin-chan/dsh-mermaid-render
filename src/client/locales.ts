@@ -23,6 +23,11 @@ export interface MermaidLabels {
   readonly details: string
   readonly emptyFile: string
   readonly invalidUtf8: string
+  readonly copy: string
+  readonly codeTitle: string
+  readonly wrapCode: string
+  readonly unwrapCode: string
+  readonly footnotes: string
 }
 
 export type MermaidLabelKey = keyof MermaidLabels
@@ -47,6 +52,11 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     details: 'Details',
     emptyFile: 'Empty Mermaid file',
     invalidUtf8: 'Could not decode file as UTF-8',
+    copy: 'Copy',
+    codeTitle: 'Code',
+    wrapCode: 'Wrap lines',
+    unwrapCode: 'Unwrap lines',
+    footnotes: 'Footnotes',
   },
   zh: {
     showSource: '查看源码',
@@ -67,6 +77,11 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     details: '详情',
     emptyFile: '空的 Mermaid 文件',
     invalidUtf8: '无法按 UTF-8 解码此文件',
+    copy: '复制',
+    codeTitle: '代码',
+    wrapCode: '自动换行',
+    unwrapCode: '取消换行',
+    footnotes: '脚注',
   },
   ja: {
     showSource: 'ソースを表示',
@@ -87,6 +102,11 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     details: '詳細',
     emptyFile: '空の Mermaid ファイルです',
     invalidUtf8: 'ファイルを UTF-8 としてデコードできませんでした',
+    copy: 'コピー',
+    codeTitle: 'コード',
+    wrapCode: '折り返す',
+    unwrapCode: '折り返さない',
+    footnotes: '脚注',
   },
   de: {
     showSource: 'Quelltext anzeigen',
@@ -107,6 +127,11 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     details: 'Details',
     emptyFile: 'Leere Mermaid-Datei',
     invalidUtf8: 'Datei konnte nicht als UTF-8 dekodiert werden',
+    copy: 'Kopieren',
+    codeTitle: 'Code',
+    wrapCode: 'Zeilenumbruch',
+    unwrapCode: 'Kein Zeilenumbruch',
+    footnotes: 'Fußnoten',
   },
   es: {
     showSource: 'Ver código',
@@ -127,6 +152,11 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     details: 'Detalles',
     emptyFile: 'Archivo Mermaid vacío',
     invalidUtf8: 'No se pudo decodificar el archivo como UTF-8',
+    copy: 'Copiar',
+    codeTitle: 'Código',
+    wrapCode: 'Ajustar líneas',
+    unwrapCode: 'No ajustar líneas',
+    footnotes: 'Notas a pie de página',
   },
   fr: {
     showSource: 'Voir le source',
@@ -147,6 +177,11 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     details: 'Détails',
     emptyFile: 'Fichier Mermaid vide',
     invalidUtf8: 'Impossible de décoder le fichier en UTF-8',
+    copy: 'Copier',
+    codeTitle: 'Code',
+    wrapCode: 'Retour à la ligne',
+    unwrapCode: 'Sans retour à la ligne',
+    footnotes: 'Notes de bas de page',
   },
   pt: {
     showSource: 'Ver código',
@@ -167,6 +202,11 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     details: 'Detalhes',
     emptyFile: 'Arquivo Mermaid vazio',
     invalidUtf8: 'Não foi possível decodificar o arquivo como UTF-8',
+    copy: 'Copiar',
+    codeTitle: 'Código',
+    wrapCode: 'Quebrar linhas',
+    unwrapCode: 'Não quebrar linhas',
+    footnotes: 'Notas de rodapé',
   },
   ru: {
     showSource: 'Показать код',
@@ -187,5 +227,10 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     details: 'Подробнее',
     emptyFile: 'Пустой файл Mermaid',
     invalidUtf8: 'Не удалось декодировать файл как UTF-8',
+    copy: 'Копировать',
+    codeTitle: 'Код',
+    wrapCode: 'Переносить строки',
+    unwrapCode: 'Не переносить строки',
+    footnotes: 'Сноски',
   },
 }

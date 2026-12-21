@@ -24,7 +24,10 @@
     "./chat/icon": "./subplugins/chat/icon.svg",
     "./file": "./lib/file.js",
     "./file/locale/*.json": "./subplugins/file/locale/*.json",
-    "./file/icon": "./subplugins/file/icon.svg"
+    "./file/icon": "./subplugins/file/icon.svg",
+    "./markdown": "./lib/markdown.js",
+    "./markdown/locale/*.json": "./subplugins/markdown/locale/*.json",
+    "./markdown/icon": "./subplugins/markdown/icon.svg"
   },
   "files": [
     "index.js",
@@ -38,6 +41,8 @@
     "subplugins/chat/icon.svg",
     "subplugins/file/locale/*.json",
     "subplugins/file/icon.svg",
+    "subplugins/markdown/locale/*.json",
+    "subplugins/markdown/icon.svg",
     "THIRD-PARTY-NOTICES.md",
     "README.md",
     "README.zh.md",

@@ -8,7 +8,7 @@ packaged together with toggleable scene sub-plugin rows.
 
 ## Included rows
 
-Installing this single bundle adds three independently toggleable rows in **Plugins**:
+Installing this single bundle adds four independently toggleable rows in **Plugins**:
 
 - **Mermaid renderer** (`@miorin/dsh-mermaid-render`) —
   provides the lazy-loaded `ctx.dshMermaidRender` service (`render`, `mount`, `detectType`,
@@ -22,6 +22,11 @@ Installing this single bundle adds three independently toggleable rows in **Plug
   thin document-preview sub-plugin registering a `Mermaid` viewer for standalone `.mmd`
   and `.mermaid` files via `ctx.documentPreviews` and `sidebar.right.tab.document`,
   while preserving the native plain-text viewer switch and file reload controls.
+- **Mermaid in Markdown preview** (`@miorin/dsh-mermaid-render/markdown`, disabled by default) —
+  opt-in parallel right-sidebar viewer (`Markdown (Mermaid)`) for `.md` and `.markdown` files
+  that wraps DSH's native `MarkdownText` with `MarkdownDelegateProvider` to render embedded `mermaid`/`mmd` fences
+  while keeping the native `Markdown` viewer one click away in the header dropdown.
+  Trade-offs: verbatim `<pre>` YAML frontmatter and full-file byte reads instead of paged reads.
 
 ## Features
 

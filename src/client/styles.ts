@@ -278,4 +278,29 @@ export const MERMAID_STYLES = `
   font: 13px/20px var(--dsw-font-family);
   text-align: center;
 }
+
+.dsh-mmd-md-doc {
+  min-width: 0;
+  padding: 10px 12px;
+  font-family: var(--dsw-font, var(--dsw-font-family, inherit));
+  white-space: normal;
+}
+
+.dsh-mmd-md-frontmatter {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsw-font-markdown-small, 12px/18px var(--dsw-font-family));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.dsh-mmd-md-frontmatter-source {
+  margin: 0;
+  font-family: var(--ds-font-family-code);
+  white-space: inherit;
+}
 `

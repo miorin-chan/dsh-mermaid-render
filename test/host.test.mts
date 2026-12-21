@@ -3,12 +3,14 @@ import { test } from 'node:test'
 import { apply as applyHost, createHostSceneRegistry, inject as hostInject } from '../index.js'
 import { apply as applyChat, inject as chatInject } from '../lib/chat.js'
 import { apply as applyFile, inject as fileInject } from '../lib/file.js'
-import { parseScenesPayload, SCENE_CHAT, SCENE_FILE, SCENES_PATH } from '../lib/protocol.js'
+import { apply as applyMarkdown, inject as markdownInject } from '../lib/markdown.js'
+import { parseScenesPayload, SCENE_CHAT, SCENE_FILE, SCENE_MARKDOWN, SCENES_PATH } from '../lib/protocol.js'
 
 test('declares expected Host inject dependencies for root and scene subpath rows', () => {
   assert.deepEqual(hostInject, ['connection'])
   assert.deepEqual(chatInject, ['dshMermaidRenderHost'])
   assert.deepEqual(fileInject, ['dshMermaidRenderHost'])
+  assert.deepEqual(markdownInject, ['dshMermaidRenderHost'])
 })
 
 test('parseScenesPayload accepts deduplicated strings and rejects malformed inputs', () => {
@@ -106,12 +108,26 @@ test('Host registry ref-counts concurrent activations and serves live scene list
 
   assert.deepEqual(await readScenes(), { scenes: [SCENE_CHAT, SCENE_FILE] })
 
-  // Toggling chat row off removes 'chat' immediately while file row and root route stay live.
-  for (const dispose of chatDisposers) dispose()
-  assert.deepEqual(await readScenes(), { scenes: [SCENE_FILE] })
+  const mdDisposers: Array<() => void> = []
+  applyMarkdown({
+    dshMermaidRenderHost: provided.get('dshMermaidRenderHost'),
+    effect(fn: () => () => void) {
+      const dispose = fn()
+      mdDisposers.push(dispose)
+      return dispose
+    },
+  } as never)
 
-  // Toggling file row off clears all active scenes while root route remains live.
+  assert.deepEqual(await readScenes(), { scenes: [SCENE_CHAT, SCENE_FILE, SCENE_MARKDOWN] })
+
+  // Toggling chat row off removes 'chat' immediately while file and markdown rows stay live.
+  for (const dispose of chatDisposers) dispose()
+  assert.deepEqual(await readScenes(), { scenes: [SCENE_FILE, SCENE_MARKDOWN] })
+
+  // Toggling file and markdown rows off clears all active scenes while root route remains live.
   for (const dispose of fileDisposers) dispose()
+  assert.deepEqual(await readScenes(), { scenes: [SCENE_MARKDOWN] })
+  for (const dispose of mdDisposers) dispose()
   assert.deepEqual(await readScenes(), { scenes: [] })
 
   // Unloading root Host unregisters the route.

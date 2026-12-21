@@ -7,3 +7,6 @@
       name: '@miorin/dsh-mermaid-render/chat'
     - id: dsh-mermaid-render-file
       name: '@miorin/dsh-mermaid-render/file'
+    - id: dsh-mermaid-render-markdown
+      name: '@miorin/dsh-mermaid-render/markdown'
+      disabled: true

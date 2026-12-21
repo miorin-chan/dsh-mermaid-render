@@ -49,6 +49,8 @@ const jsx = (type: unknown, props: Record<string, unknown>) => react.createEleme
 const jsxRuntime = { jsx, jsxs: jsx, Fragment: 'fragment' }
 const IconStub = (props: Record<string, unknown>) => react.createElement('svg', props)
 const primitives = {
+  FenceCodeBlock: (props: Record<string, unknown>) => react.createElement('fence-code', props),
+  FenceMathBlock: (props: Record<string, unknown>) => react.createElement('fence-math', props),
   IconCheckOutlineRegular: IconStub,
   IconCopyOutlineRegular: IconStub,
   IconDownloadOutlineRegular: IconStub,
@@ -57,6 +59,8 @@ const primitives = {
   IconPlusOutlineRegular: IconStub,
   IconRefreshOutlineRegular: IconStub,
   IconWarningOutlineRegular: IconStub,
+  MarkdownDelegateProvider: (props: Record<string, unknown>) => react.createElement('md-delegate', props, props.children),
+  MarkdownText: (props: Record<string, unknown>) => react.createElement('md-text', props),
   Menu: (props: Record<string, unknown>) => react.createElement('div', props, props.anchor),
   Modal: (props: Record<string, unknown>) => react.createElement('div', props, props.children),
   Tooltip: ({ children }: { children: unknown }) => children,
@@ -102,11 +106,13 @@ const plugin = rootEntry.factory(clientRequire) as {
       }>
       exportSvg: (source: string) => Promise<string>
     }
-    decodeMermaidBytes: (data: Uint8Array | ArrayBuffer) => string | null
+    decodeUtf8Bytes: (data: Uint8Array | ArrayBuffer) => string | null
     inlineThemeVariables: (svg: string, vars: Record<string, string>) => string
     parseFenceTitle: (meta: string | undefined) => string | undefined
     parseSvgDimensions: (svg: string) => { width: number; height: number }
     resolveCssValue: (raw: string, readVar: (name: string) => string) => string
+    resolveMarkdownImageUrl: (base: string, docPath: string | undefined, dest: string) => string | undefined
+    splitFrontmatter: (text: string) => { source: string; body: string } | undefined
     toMermaidRenderError: (err: unknown, fallback?: string) => {
       code: string; message: string; line?: number; snippet?: string
     }
@@ -198,13 +204,40 @@ test('theme helpers recursively expand CSS variables, inline them onto SVG, and 
 
   // UTF-8 decoding accepts standard text, strips BOM, and rejects invalid UTF-8 bytes.
   const encoder = new TextEncoder()
-  assert.equal(plugin.__test.decodeMermaidBytes(encoder.encode('flowchart LR\r\n  A --> B')), 'flowchart LR\r\n  A --> B')
+  assert.equal(plugin.__test.decodeUtf8Bytes(encoder.encode('flowchart LR\r\n  A --> B')), 'flowchart LR\r\n  A --> B')
   const withBom = new Uint8Array([0xef, 0xbb, 0xbf, ...encoder.encode('graph TD\n  A-->B')])
-  assert.equal(plugin.__test.decodeMermaidBytes(withBom), 'graph TD\n  A-->B')
-  assert.equal(plugin.__test.decodeMermaidBytes(new Uint8Array([0xff, 0xfe, 0x00])), null)
+  assert.equal(plugin.__test.decodeUtf8Bytes(withBom), 'graph TD\n  A-->B')
+  assert.equal(plugin.__test.decodeUtf8Bytes(new Uint8Array([0xff, 0xfe, 0x00])), null)
+
+  // Frontmatter splitting handles --- / ... fences, CRLF, BOM, and ignores mid-document rules.
+  assert.deepEqual(
+    plugin.__test.splitFrontmatter('\uFEFF---\r\ntitle: Spec\r\n---\r\n# Heading'),
+    { source: 'title: Spec', body: '# Heading' },
+  )
+  assert.deepEqual(
+    plugin.__test.splitFrontmatter('---\nkey: val\n...\nBody'),
+    { source: 'key: val', body: 'Body' },
+  )
+  assert.deepEqual(plugin.__test.splitFrontmatter('---\n---\nBody'), { source: '', body: 'Body' })
+  assert.equal(plugin.__test.splitFrontmatter('# Title\n---\nrule'), undefined)
+
+  // Relative image URL resolution accepts local workspace paths and rejects external/malformed URLs.
+  assert.equal(
+    plugin.__test.resolveMarkdownImageUrl('http://localhost:8080/', '/repo/docs/spec.md', './img/a%20b.png?v=1#top'),
+    'http://localhost:8080/api/file?path=%2Frepo%2Fdocs%2F.%2Fimg%2Fa%20b.png',
+  )
+  assert.equal(
+    plugin.__test.resolveMarkdownImageUrl('dsh-app://app/', '/repo/docs/spec.md', '/abs/pic.svg'),
+    'dsh-app://app/api/file?path=%2Fabs%2Fpic.svg',
+  )
+  assert.equal(plugin.__test.resolveMarkdownImageUrl('http://localhost:8080/', '/repo/spec.md', 'https://example.com/a.png'), undefined)
+  assert.equal(plugin.__test.resolveMarkdownImageUrl('http://localhost:8080/', undefined, './rel.png'), undefined)
+  assert.equal(plugin.__test.resolveMarkdownImageUrl('http://localhost:8080/', '/repo/spec.md', '//unc/share.png'), undefined)
+  assert.equal(plugin.__test.resolveMarkdownImageUrl('http://localhost:8080/', '/repo/spec.md', '%E0%A4%A'), undefined)
+  assert.equal(plugin.__test.resolveMarkdownImageUrl('file:///tmp/', '/repo/spec.md', './a.png'), undefined)
 })
 
-test('registers service, hot-toggles chat and file scenes on plugin-manager/changed, and cleans up completely', async () => {
+test('registers service, hot-toggles chat, file, and markdown scenes on plugin-manager/changed, and cleans up completely', async () => {
   const effects: Array<() => void> = []
   const provided = new Map<string, unknown>()
   const locales = new Map<string, Record<string, unknown>>()
@@ -229,7 +262,7 @@ test('registers service, hot-toggles chat and file scenes on plugin-manager/chan
     return () => { set?.delete(fn) }
   }
 
-  let hostScenes: string[] = ['chat', 'file']
+  let hostScenes: string[] = ['chat', 'file', 'markdown']
   let hasDocumentPreviews = true
   const transportGlobal = globalThis as { __DSH_TRANSPORT__?: unknown; document?: unknown }
   const prevTransport = transportGlobal.__DSH_TRANSPORT__
@@ -242,6 +275,7 @@ test('registers service, hot-toggles chat and file scenes on plugin-manager/chan
     },
   }
   transportGlobal.document = {
+    baseURI: 'http://localhost:8080/',
     createElement: () => ({
       dataset: {} as Record<string, string>,
       textContent: '',
@@ -372,6 +406,93 @@ test('registers service, hot-toggles chat and file scenes on plugin-manager/chan
       content: { kind: 'text' },
     }), null)
 
+    // Markdown scene registers parallel viewer metadata and delegates fences via MarkdownDelegateProvider.
+    const mdDef = documentPreviews.get('@miorin/dsh-mermaid-render/markdown')
+    assert.ok(mdDef, 'markdown viewer metadata is registered')
+    assert.deepEqual(mdDef.extensions, ['md', 'markdown'])
+    assert.equal(mdDef.title(), 'Markdown (Mermaid)')
+    assert.equal(mdDef.loading, 'bytes-complete')
+    assert.equal(mdDef.wrap, false)
+
+    const mdSlot = slots.get('sidebar.right.tab.document:@miorin/dsh-mermaid-render/markdown')
+    assert.ok(mdSlot, 'markdown viewer body slot is registered')
+    assert.equal(mdSlot.locale, 'dsh-mermaid-render')
+
+    const mdOut = mdSlot.component({
+      resourceAddress: 'dsh-resource://file/s1/docs/design.md',
+      content: { kind: 'bytes', data: encoder.encode('---\ntitle: Design\n---\n# Hi\n```mermaid\nflowchart LR\n  A --> B\n```') },
+      useResource: () => ({ value: { absolutePath: '/repo/docs/design.md' } }),
+    }) as {
+      type: string
+      props: {
+        className: string
+        'data-document-markdown': string
+        children: [
+          { props: { className: string; children: { props: { children: string } } } },
+          {
+            type: unknown
+            props: {
+              renderCode: (fence: { lang: string; code: string; streaming: boolean; meta?: string }) => {
+                type: unknown
+                props: Record<string, unknown>
+              }
+              children: {
+                type: unknown
+                props: { text: string; streaming: boolean; pathImages: { resolve: (p: string) => string | undefined } }
+              }
+            }
+          },
+        ]
+      }
+    }
+    assert.equal(mdOut.type, 'div')
+    assert.equal(mdOut.props.className, 'dsh-mmd-md-doc')
+    assert.equal(mdOut.props['data-document-markdown'], 'true')
+    assert.equal(mdOut.props.children[0].props.className, 'dsh-mmd-md-frontmatter')
+    assert.equal(mdOut.props.children[0].props.children.props.children, 'title: Design')
+
+    const delegateEl = mdOut.props.children[1]
+    assert.equal(delegateEl.type, primitives.MarkdownDelegateProvider)
+    assert.equal(delegateEl.props.children.type, primitives.MarkdownText)
+    assert.equal(delegateEl.props.children.props.streaming, false)
+    assert.equal(delegateEl.props.children.props.text, '# Hi\n```mermaid\nflowchart LR\n  A --> B\n```')
+    assert.equal(
+      delegateEl.props.children.props.pathImages.resolve('./fig.png'),
+      'http://localhost:8080/api/file?path=%2Frepo%2Fdocs%2F.%2Ffig.png',
+    )
+
+    // renderCode routes mermaid/mmd to DiagramCard (with FenceCodeBlock fallback), math to FenceMathBlock, others to FenceCodeBlock.
+    const svc = provided.get('dshMermaidRender') as {
+      DiagramCard: unknown
+      render: (code: string) => Promise<{ svg: string }>
+    }
+    const mmdFence = delegateEl.props.renderCode({
+      lang: 'mermaid',
+      code: 'flowchart LR\n  A --> B',
+      streaming: false,
+      meta: 'title="Flow"',
+    })
+    assert.equal(mmdFence.type, svc.DiagramCard)
+    assert.equal(mmdFence.props.variant, 'inline')
+    assert.equal(mmdFence.props.meta, 'title="Flow"')
+    assert.equal((mmdFence.props.fallback as { type: unknown }).type, primitives.FenceCodeBlock)
+
+    const mathFence = delegateEl.props.renderCode({ lang: 'math', code: 'E = mc^2', streaming: false })
+    assert.equal(mathFence.type, primitives.FenceMathBlock)
+
+    const tsFence = delegateEl.props.renderCode({ lang: 'ts', code: 'const x = 1', streaming: false })
+    assert.equal(tsFence.type, primitives.FenceCodeBlock)
+    assert.equal(tsFence.props.lang, 'ts')
+
+    // Invalid UTF-8 and non-bytes inputs are handled gracefully by the markdown viewer.
+    const badMdOut = mdSlot.component({
+      resourceAddress: 'dsh-resource://file/s1/bad.md',
+      content: { kind: 'bytes', data: new Uint8Array([0xff, 0xfe]) },
+    }) as { props: { children: { props: { role: string; children: string } } } }
+    assert.equal(badMdOut.props.children.props.role, 'alert')
+    assert.equal(badMdOut.props.children.props.children, 'Could not decode file as UTF-8')
+    assert.equal(mdSlot.component({ resourceAddress: 'dsh-resource://file/s1/a.md', content: { kind: 'text' } }), null)
+
     // While streaming, the chat fence layer passes straight through to native children.
     const layer = slots.get('conversation.chat.markdown.fence:mermaid')!.component
     const fallbackChild = { type: 'native-code-block' }
@@ -384,10 +505,18 @@ test('registers service, hot-toggles chat and file scenes on plugin-manager/chan
     assert.equal(streamingOut.type(streamingOut.props), fallbackChild)
 
     // Calling the service triggers lazy chunk load via require.async('./client.pele.js').
-    const svc = provided.get('dshMermaidRender') as { render: (code: string) => Promise<{ svg: string }> }
     const rendered = await svc.render('flowchart LR\n  A --> B')
     assert.equal(chunkLoadCount, loadsBefore + 1)
     assert.ok(rendered.svg.includes('<svg '))
+
+    // Toggling off the markdown row alone removes only the markdown viewer while file and chat stay mounted.
+    hostScenes = ['chat', 'file']
+    emit('plugin-manager/changed')
+    await new Promise((r) => setTimeout(r, 10))
+    assert.equal(documentPreviews.has('@miorin/dsh-mermaid-render/markdown'), false)
+    assert.equal(slots.has('sidebar.right.tab.document:@miorin/dsh-mermaid-render/markdown'), false)
+    assert.ok(documentPreviews.has('@miorin/dsh-mermaid-render/file'))
+    assert.ok(slots.has('conversation.chat.markdown.fence:mermaid'))
 
     // Toggling off the file row alone removes only the file viewer while chat stays mounted.
     hostScenes = ['chat']

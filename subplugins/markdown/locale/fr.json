@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Mermaid dans l’aperçu Markdown",
+    "description": "Visionneuse optionnelle dans la barre latérale droite pour les fichiers .md et .markdown rendant les blocs mermaid et mmd en diagrammes SVG interactifs."
+  }
+}

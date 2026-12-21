@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Markdown プレビュー内 Mermaid 描画",
+    "description": "右サイドバーで .md・.markdown ファイル内の mermaid および mmd コードブロックをインタラクティブ SVG 図として描画する任意のビューアーです。"
+  }
+}

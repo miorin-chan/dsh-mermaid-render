@@ -11,3 +11,5 @@ All notable changes to `@miorin/dsh-mermaid-render` are documented in this file.
   across Chat views.
 - Add the toggleable `@miorin/dsh-mermaid-render/file` subpath scene row for right-sidebar `.mmd`
   and `.mermaid` file previews via `ctx.documentPreviews` and `sidebar.right.tab.document`.
+- Add the opt-in `@miorin/dsh-mermaid-render/markdown` subpath scene row (disabled
+  by default) providing a parallel `Markdown (Mermaid)` right-sidebar viewer for `.md` and `.markdown` files.

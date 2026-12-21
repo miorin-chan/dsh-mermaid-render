@@ -8,7 +8,7 @@
 
 ## 包含的插件行
 
-安装本 bundle 后，DSH「插件」页会展示三行可独立启停的组件：
+安装本 bundle 后，DSH「插件」页会展示四行可独立启停的组件：
 
 - **Mermaid 渲染服务**（`@miorin/dsh-mermaid-render`）：提供按需懒加载的 `ctx.dshMermaidRender` 客户端服务（`render`、
   `mount`、`detectType`、`supports`、`exportSvg`、`exportPng`）与可选的 `DiagramCard` 视图壳。
@@ -19,6 +19,10 @@
 - **Mermaid 文件预览**（`@miorin/dsh-mermaid-render/file`）：轻薄文档预览子插件，
   接入右侧边栏 `ctx.documentPreviews` 与 `sidebar.right.tab.document`，直接渲染独立的 `.mmd` 与 `.mermaid` 文件，
   同时保留原生查看器菜单切换纯文本与文件刷新联动。
+- **Markdown 预览 Mermaid 渲染**（`@miorin/dsh-mermaid-render/markdown`，
+  默认关闭）：可选的右侧边栏 `.md`/`.markdown` 并列查看器（`Markdown (Mermaid)`），
+  复用原生 `MarkdownText` 并将其中的 `mermaid`/`mmd` 代码块渲染为交互式图表，顶部查看器菜单可随时切回原生 `Markdown`。
+  已知边界：YAML Frontmatter 以原文代码块展示、按完整字节加载而非分页读取。
 
 ## 主要特性
 

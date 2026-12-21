@@ -12,8 +12,10 @@ DSH `0.3.0-rc.4` 的 `dsh-app-boot` 对包内子路径行（如 `@miorin/dsh-mer
   通过 `ctx.provide('dshMermaidRenderHost', registry)` 提供带引用计数的场景注册表，
   并通过 `ctx.connection.fetch.register` 注册认证只读路由 `GET /api/dsh-mermaid-render.scenes`，
   返回当前活跃的场景 ID 列表（`Cache-Control: no-store`），不占用常驻 SSE 连接。
-- **Host 子路径行（`src/lib/chat.ts` → `lib/chat.js`、`src/lib/file.ts` → `lib/file.js`）**：
-  仅声明 `inject = ['dshMermaidRenderHost']`，在 `ctx.effect` 中分别调用 `activate('chat')` / `activate('file')`。
+- **Host 子路径行（`src/lib/chat.ts`、`src/lib/file.ts`、`src/lib/markdown.ts` → `lib/*.js`）**：
+  仅声明 `inject = ['dshMermaidRenderHost']`，
+  在 `ctx.effect` 中分别调用 `activate('chat')` / `activate('file')` / `activate('markdown')`；
+  其中 `dsh-mermaid-render-markdown` 在 `cordis.patch.yml` 中声明 `disabled: true` 默认关闭，由用户在插件页按需开启。
   关闭任意子行时 Cordis 自动释放激活；关闭根行时所有子行自动挂起，同时浏览器模块表卸载整个 Client 模块。
 - **Client 根包（`src/client/index.tsx` → `client.js`）**：
   - 通过 `ctx.provide('dshMermaidRender', service)` 向同页任意插件公开渲染服务与可选的 `DiagramCard` 视图壳；
@@ -37,27 +39,36 @@ DSH `0.3.0-rc.4` 的 `dsh-app-boot` 对包内子路径行（如 `@miorin/dsh-mer
 `streaming` 与宿主传入的原生代码卡片 `children` 交给 `ctx.dshMermaidRender.DiagramCard`。
 卡片根节点及全屏灯箱内容均标记 `data-archive-safe=""`，以兼容只读归档会话浏览。
 
-## 独立文件预览接入（`src/client/scenes/file.tsx`）
+## 右侧边栏文档预览接入（`src/client/scenes/document.ts`、`file.tsx`、`markdown.tsx`）
 
+两类文档预览共用 `document.ts` 中的 `decodeUtf8Bytes` 与 `mountDocumentViewer`，
 通过 `ctx.inject(['documentPreviews'], ...)` 可选接入 `dsh-client-ui-sidebar-documentpreview`，
 不把文档预览包设为根包的硬依赖：
 
-- 向 `ctx.documentPreviews.register` 注册 `id: '@miorin/dsh-mermaid-render/file'`、`extensions: ['mmd', 'mermaid']`、
-  `loading: 'bytes-complete'`、`wrap: false` 的查看器元数据（`extension` 默认优先级高于 `builtin`，
-  顶部原生查看器菜单自动保留「纯文本」切换与文件刷新）；
-- 向 `sidebar.right.tab.document`（`keyed` 插槽）注册同名组件，
-  严格以 `TextDecoder('utf-8', { fatal: true })` 解码完整字节，空文件与非法 UTF-8 返回温和提示，
-  有效内容交给 `DiagramCard`（`variant="document"`，按 `resourceAddress` 设 `key` 以在同页签跳转文件时重置视图状态），
-  并在外层 `.dsh-mmd-doc` 重置 `TextPreview` 继承的 `white-space: pre` 与等宽字体。
+- **独立文件预览（`file.tsx`）**：注册 `id: '@miorin/dsh-mermaid-render/file'`、`extensions: ['mmd', 'mermaid']`、
+  `loading: 'bytes-complete'`、`wrap: false`（`extension` 默认优先级高于 `builtin`，
+  顶部原生查看器菜单自动保留「纯文本」切换与文件刷新）；空文件与非法 UTF-8 返回温和提示，
+  有效内容交给 `DiagramCard`（`variant="document"`，按 `resourceAddress` 设 `key`），
+  外层 `.dsh-mmd-doc` 重置 `TextPreview` 继承的 `white-space: pre` 与等宽字体。
+- **可选 Markdown 预览（`markdown.tsx`）**：注册并列查看器 `id: '@miorin/dsh-mermaid-render/markdown'`、
+  `extensions: ['md', 'markdown']`、`title: () => 'Markdown (Mermaid)'`、`loading: 'bytes-complete'`、`wrap: false`。
+  由于 `sidebar.right.tab.document` 为 `keyed` 插槽而非 `hoc`，
+  通过复用 `@deepseek-ai/dsh-client-ui-primitives` 公开导出的 `MarkdownDelegateProvider`、`MarkdownText`、
+  `FenceCodeBlock` 与 `FenceMathBlock` 实现：将 `mermaid`/`mmd` 围栏交给 `DiagramCard`（`variant="inline"`，
+  回退到原生 `FenceCodeBlock`），`math` 交给 `FenceMathBlock`，其余代码交给 `FenceCodeBlock`。
+  顶部原生下拉菜单可随时切回内置 `Markdown` 或纯文本。
+  已知边界：YAML Frontmatter 以 `<pre>` 原文展示、采用完整字节读入以避免分页 `streaming` 阻塞首屏图表、
+  相对图片路径按宿主 `api/file?path=...` 约定解析。
 
 ## 升级验证点
 
 DSH 升级后重点复核：
 
-1. `dsh-app-boot` 子路径元数据解析（`./chat/locale/*.json`、`./chat/icon`、
-   `./file/locale/*.json` 与 `./file/icon`）在插件页展示正常；
+1. `dsh-app-boot` 子路径元数据解析（`./chat`、
+   `./file` 与 `./markdown` 各自的 `locale/*.json` 与 `icon`）在插件页展示正常，且 `./markdown` 默认处于关闭状态；
 2. `dsh-client-modules` 包内分块路由（`/plugins/@miorin/dsh-mermaid-render/client.pele.js`）与
    `require.async` 正常加载；
 3. `conversation.chat.markdown.fence`、`ctx.documentPreviews` 与 `sidebar.right.tab.document` 签名、
-   `ctx.connection.fetch.register`、`plugin-manager/changed` 转发事件以及 `@deepseek-ai/dsh-client-ui-primitives`
-   导出的 `Modal` / `Menu` / `Tooltip` / 图标与 `--dsw-alias-*` 主题变量保持兼容。
+   `ctx.connection.fetch.register`、`plugin-manager/changed` 转发事件、宿主 `api/file` 图
+   片路由约定以及 `@deepseek-ai/dsh-client-ui-primitives` 导出的 `MarkdownText` / `MarkdownDelegateProvider`
+   / `FenceCodeBlock` / `FenceMathBlock` / `Modal` / `Menu` / `Tooltip` / 图标与 `--dsw-alias-*` 主题变量保持兼容。
