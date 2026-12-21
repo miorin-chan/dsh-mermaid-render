@@ -35,6 +35,7 @@
     "client.pele.js",
     "lib/",
     "cordis.patch.yml",
+    "atlas/settings.json",
     "locale/*.json",
     "icon.svg",
     "subplugins/chat/locale/*.json",

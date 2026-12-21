@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "owner": "@miorin/dsh-mermaid-render",
+  "items": [
+    {
+      "id": "detail",
+      "control": "detail",
+      "title": {
+        "de": "Mermaid-Rendering-Dienst",
+        "en": "Mermaid renderer",
+        "es": "Servicio de renderizado Mermaid",
+        "fr": "Service de rendu Mermaid",
+        "ja": "Mermaid レンダリングサービス",
+        "pt": "Serviço de renderização Mermaid",
+        "ru": "Сервис рендеринга Mermaid",
+        "zh": "Mermaid 渲染服务"
+      }
+    }
+  ]
+}
