@@ -40,9 +40,7 @@ Installing this single bundle adds four independently toggleable rows in **Plugi
 - **Egress-free defaults**: disables external links and images (`links: false`, `images: false`),
   ignores script callbacks, and enforces source/output/edge limits.
 
-## Requirements & install
-
-Requires DeepSeek Harness `>=0.3.0-rc.4 <0.3.1-0`.
+## Install
 
 From a local checkout:
 

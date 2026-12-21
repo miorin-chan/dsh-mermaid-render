@@ -4,8 +4,8 @@
 
 ## 单包多插件行机制
 
-DSH `0.3.0-rc.4` 的 `dsh-app-boot` 对包内子路径行（如 `@miorin/dsh-mermaid-render/chat`）原生支持独立的
-`locale/*.json` 与 `icon` 导出，而 `dsh-client-modules` 仅挂载包根条目对应的 `client.js`（跳过子路径行）。
+当前 DSH 的 `dsh-app-boot` 对包内子路径行（如 `@miorin/dsh-mermaid-render/chat`）原生支持
+独立的 `locale/*.json` 与 `icon` 导出，而 `dsh-client-modules` 仅挂载包根条目对应的 `client.js`（跳过子路径行）。
 据此，本 bundle 采用「Host 子路径激活行 + Client 根包服务与按需场景装配」架构：
 
 - **Host 根行（`src/host/index.ts` → `index.js`）**：
