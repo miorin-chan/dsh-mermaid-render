@@ -39,9 +39,9 @@ DSH `0.3.0-rc.4` 的 `dsh-app-boot` 对包内子路径行（如 `@miorin/dsh-mer
 `streaming` 与宿主传入的原生代码卡片 `children` 交给 `ctx.dshMermaidRender.DiagramCard`。
 卡片根节点及全屏灯箱内容均标记 `data-archive-safe=""`，以兼容只读归档会话浏览。
 
-## 右侧边栏文档预览接入（`src/client/scenes/document.ts`、`file.tsx`、`markdown.tsx`）
+## 右侧边栏文档预览接入（`src/client/scenes/document.tsx`、`file.tsx`、`markdown.tsx`）
 
-两类文档预览共用 `document.ts` 中的 `decodeUtf8Bytes` 与 `mountDocumentViewer`，
+两类文档预览共用 `document.tsx` 中的 `decodeUtf8Bytes` 与 `mountDocumentViewer`，
 通过 `ctx.inject(['documentPreviews'], ...)` 可选接入 `dsh-client-ui-sidebar-documentpreview`，
 不把文档预览包设为根包的硬依赖：
 

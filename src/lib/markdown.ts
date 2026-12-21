@@ -1,21 +1,7 @@
-/**
- * Subpath Host row (`@miorin/dsh-mermaid-render/markdown`).
- *
- * Activates the optional right-sidebar `.md`/`.markdown` previewer with Mermaid
- * diagram support while this row is enabled.
- */
+/** Subpath Host row (`@miorin/dsh-mermaid-render/markdown`). */
 
 import type { Context } from '@deepseek-ai/cordis'
-import { SCENE_MARKDOWN, type MermaidRenderHostService } from './protocol.js'
-
-declare module '@deepseek-ai/cordis' {
-  interface Context {
-    dshMermaidRenderHost: MermaidRenderHostService
-  }
-}
+import { activateScene, SCENE_MARKDOWN } from './protocol.js'
 
 export const inject = ['dshMermaidRenderHost']
-
-export function apply(ctx: Context): void {
-  ctx.effect(() => ctx.dshMermaidRenderHost.activate(SCENE_MARKDOWN), 'dsh-mermaid-render: markdown scene')
-}
+export const apply = (ctx: Context): void => { activateScene(ctx, SCENE_MARKDOWN) }

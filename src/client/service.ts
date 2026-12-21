@@ -99,13 +99,13 @@ function cloneNaturalSvg(svg: SVGSVGElement): string {
 export function applyMaxHeightAspect(
   container: Element,
   result: { readonly width: number; readonly height: number },
-): void {
-  if (result.width <= 0 || result.height <= 0 || typeof getComputedStyle !== 'function') return
+): boolean {
+  if (result.width <= 0 || result.height <= 0 || typeof getComputedStyle !== 'function') return false
   const svg = container.firstElementChild
-  if (!svg || svg.localName !== 'svg' || !('style' in svg)) return
-  const maxHeight = getComputedStyle(container).getPropertyValue('--dsh-mmd-max-h').trim()
-  if (!maxHeight) return
+  if (!svg || svg.localName !== 'svg' || !('style' in svg)) return false
+  if (!getComputedStyle(container).getPropertyValue('--dsh-mmd-max-h').trim()) return false
   ;(svg as SVGSVGElement).style.maxWidth = `min(100%, calc(var(--dsh-mmd-max-h) * ${result.width / result.height}))`
+  return true
 }
 
 export interface CreateServiceOptions {
@@ -184,8 +184,7 @@ export function createMermaidRenderService({ loadChunk, createCard }: CreateServ
         ...safePeleOptions(opts),
         zoom: opts.zoom ?? { always: true, controls: false },
         onRender: (res: PeleChunk.RenderResult) => {
-          applyMaxHeightAspect(container, res)
-          mounted?.zoom?.refresh()
+          if (applyMaxHeightAspect(container, res)) mounted?.zoom?.refresh()
           opts.onRender?.(toRenderResult(res))
         },
         onError: opts.onError ? (err: unknown) => opts.onError?.(toMermaidRenderError(err)) : undefined,

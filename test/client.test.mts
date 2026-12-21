@@ -93,7 +93,7 @@ const plugin = rootEntry.factory(clientRequire) as {
   inject: string[]
   apply: (ctx: unknown) => void
   __test: {
-    applyMaxHeightAspect: (container: unknown, result: { width: number; height: number }) => void
+    applyMaxHeightAspect: (container: unknown, result: { width: number; height: number }) => boolean
     createMermaidRenderService: (opts: {
       loadChunk?: () => Promise<typeof peleExports>
       createCard: (svc: unknown) => () => null
@@ -244,18 +244,18 @@ test('theme helpers recursively expand CSS variables, inline them onto SVG, and 
     let fakeMaxH = '448px'
     globalWithCs.getComputedStyle = () => ({ getPropertyValue: (name: string) => (name === '--dsh-mmd-max-h' ? fakeMaxH : '') })
     const svg = { localName: 'svg', style: { maxWidth: '100%' } }
-    plugin.__test.applyMaxHeightAspect({ firstElementChild: svg }, { width: 108, height: 1120 })
+    assert.equal(plugin.__test.applyMaxHeightAspect({ firstElementChild: svg }, { width: 108, height: 1120 }), true)
     assert.equal(svg.style.maxWidth, `min(100%, calc(var(--dsh-mmd-max-h) * ${108 / 1120}))`)
 
     // Containers without --dsh-mmd-max-h (e.g. document variant) keep their existing max-width untouched.
     fakeMaxH = ''
     const docSvg = { localName: 'svg', style: { maxWidth: '100%' } }
-    plugin.__test.applyMaxHeightAspect({ firstElementChild: docSvg }, { width: 108, height: 1120 })
+    assert.equal(plugin.__test.applyMaxHeightAspect({ firstElementChild: docSvg }, { width: 108, height: 1120 }), false)
     assert.equal(docSvg.style.maxWidth, '100%')
 
     // Zero or negative dimensions are ignored safely.
     fakeMaxH = '448px'
-    plugin.__test.applyMaxHeightAspect({ firstElementChild: docSvg }, { width: 0, height: 1120 })
+    assert.equal(plugin.__test.applyMaxHeightAspect({ firstElementChild: docSvg }, { width: 0, height: 1120 }), false)
     assert.equal(docSvg.style.maxWidth, '100%')
   } finally {
     globalWithCs.getComputedStyle = prevGetComputedStyle
@@ -401,20 +401,24 @@ test('registers service, hot-toggles chat, file, and markdown scenes on plugin-m
 
     // Valid UTF-8 file renders DiagramCard in document variant inside .dsh-mmd-doc.
     const encoder = new TextEncoder()
-    const validFileOut = fileSlot.component({
+    const renderBody = (el: unknown) => {
+      const node = el as { type: (props: Record<string, unknown>) => unknown; props: Record<string, unknown> }
+      return typeof node.type === 'function' ? node.type(node.props) : node
+    }
+    const validFileOut = renderBody(fileSlot.component({
       resourceAddress: 'dsh-resource://file/s1/docs/arch.mmd',
       content: { kind: 'bytes', data: encoder.encode('flowchart TD\n  A --> B') },
-    }) as { type: string; props: { className: string; children: { props: { code: string; variant: string } } } }
+    })) as { type: string; props: { className: string; children: { props: { code: string; variant: string } } } }
     assert.equal(validFileOut.type, 'div')
     assert.equal(validFileOut.props.className, 'dsh-mmd-doc')
     assert.equal(validFileOut.props.children.props.code, 'flowchart TD\n  A --> B')
     assert.equal(validFileOut.props.children.props.variant, 'document')
 
     // Empty and invalid UTF-8 files render calm status/alert messages instead of crashing.
-    const emptyOut = fileSlot.component({
+    const emptyOut = renderBody(fileSlot.component({
       resourceAddress: 'dsh-resource://file/s1/empty.mmd',
       content: { kind: 'bytes', data: encoder.encode('  \n\t ') },
-    }) as { props: { children: { props: { role: string; children: string } } } }
+    })) as { props: { children: { props: { role: string; children: string } } } }
     assert.equal(emptyOut.props.children.props.role, 'status')
     assert.equal(emptyOut.props.children.props.children, 'Empty Mermaid file')
 
@@ -443,11 +447,11 @@ test('registers service, hot-toggles chat, file, and markdown scenes on plugin-m
     assert.ok(mdSlot, 'markdown viewer body slot is registered')
     assert.equal(mdSlot.locale, 'dsh-mermaid-render')
 
-    const mdOut = mdSlot.component({
+    const mdOut = renderBody(mdSlot.component({
       resourceAddress: 'dsh-resource://file/s1/docs/design.md',
       content: { kind: 'bytes', data: encoder.encode('---\ntitle: Design\n---\n# Hi\n```mermaid\nflowchart LR\n  A --> B\n```') },
       useResource: () => ({ value: { absolutePath: '/repo/docs/design.md' } }),
-    }) as {
+    })) as {
       type: string
       props: {
         className: string

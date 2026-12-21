@@ -10,12 +10,6 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import { SCENES_PATH, type MermaidRenderHostService } from '../lib/protocol.js'
 
-declare module '@deepseek-ai/cordis' {
-  interface Context {
-    dshMermaidRenderHost: MermaidRenderHostService
-  }
-}
-
 export const inject = ['connection']
 
 export function createHostSceneRegistry(): MermaidRenderHostService {

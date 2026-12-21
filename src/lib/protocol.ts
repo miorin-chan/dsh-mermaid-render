@@ -2,6 +2,8 @@
  * Shared Host/Client protocol constants and narrow validators for `dsh-mermaid-render`.
  */
 
+import type { Context } from '@deepseek-ai/cordis'
+
 export const PLUGIN_ID = 'dsh-mermaid-render'
 export const SCENES_PATH = '/api/dsh-mermaid-render.scenes'
 export const SCENE_CHAT = 'chat'
@@ -13,6 +15,17 @@ export interface MermaidRenderHostService {
   activate(scene: string): () => void
   /** Sorted snapshot of currently active scene identifiers. */
   list(): readonly string[]
+}
+
+declare module '@deepseek-ai/cordis' {
+  interface Context {
+    dshMermaidRenderHost: MermaidRenderHostService
+  }
+}
+
+/** Register a subpath Host row's scene activation for the lifetime of `ctx`. */
+export function activateScene(ctx: Context, scene: string): void {
+  ctx.effect(() => ctx.dshMermaidRenderHost.activate(scene), `${PLUGIN_ID}: ${scene} scene`)
 }
 
 /** Validate the JSON payload returned by `GET /api/dsh-mermaid-render.scenes`. */
