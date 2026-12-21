@@ -9,3 +9,5 @@ All notable changes to `@miorin/dsh-mermaid-render` are documented in this file.
   pan/zoom, fullscreen lightbox, theme-preserving SVG/PNG export, and calm error fallback.
 - Add the toggleable `@miorin/dsh-mermaid-render/chat` subpath scene row covering `mermaid` and `mmd` fences
   across Chat views.
+- Add the toggleable `@miorin/dsh-mermaid-render/file` subpath scene row for right-sidebar `.mmd`
+  and `.mermaid` file previews via `ctx.documentPreviews` and `sidebar.right.tab.document`.

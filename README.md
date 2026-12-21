@@ -8,7 +8,7 @@ packaged together with toggleable scene sub-plugin rows.
 
 ## Included rows
 
-Installing this single bundle adds two independently toggleable rows in **Plugins**:
+Installing this single bundle adds three independently toggleable rows in **Plugins**:
 
 - **Mermaid renderer** (`@miorin/dsh-mermaid-render`) —
   provides the lazy-loaded `ctx.dshMermaidRender` service (`render`, `mount`, `detectType`,
@@ -18,6 +18,10 @@ Installing this single bundle adds two independently toggleable rows in **Plugin
   and `mmd` layers on `conversation.chat.markdown.fence`.
   Covers assistant replies, expanded reasoning, tool details, right-sidebar subagent/side chats, translated cards,
   and archived read-only sessions.
+- **Mermaid file preview** (`@miorin/dsh-mermaid-render/file`) —
+  thin document-preview sub-plugin registering a `Mermaid` viewer for standalone `.mmd`
+  and `.mermaid` files via `ctx.documentPreviews` and `sidebar.right.tab.document`,
+  while preserving the native plain-text viewer switch and file reload controls.
 
 ## Features
 

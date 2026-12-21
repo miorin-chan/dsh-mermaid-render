@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Mermaid ファイルプレビュー",
+    "description": "右サイドバーで単体の .mmd および .mermaid ファイルをテーマ連動のインタラクティブ SVG 図としてプレビューします。"
+  }
+}

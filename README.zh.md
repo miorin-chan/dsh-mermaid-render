@@ -8,7 +8,7 @@
 
 ## 包含的插件行
 
-安装本 bundle 后，DSH「插件」页会展示两行可独立启停的组件：
+安装本 bundle 后，DSH「插件」页会展示三行可独立启停的组件：
 
 - **Mermaid 渲染服务**（`@miorin/dsh-mermaid-render`）：提供按需懒加载的 `ctx.dshMermaidRender` 客户端服务（`render`、
   `mount`、`detectType`、`supports`、`exportSvg`、`exportPng`）与可选的 `DiagramCard` 视图壳。
@@ -16,6 +16,9 @@
 - **会话 Mermaid 渲染**（`@miorin/dsh-mermaid-render/chat`）：轻薄会话子插件，
   接入 `conversation.chat.markdown.fence`（`mermaid` / `mmd`），自动覆盖主对话助手回复、展开的推理过程、
   工具详情、右侧边栏子代理/侧边对话、消息翻译卡片及只读归档会话。
+- **Mermaid 文件预览**（`@miorin/dsh-mermaid-render/file`）：轻薄文档预览子插件，
+  接入右侧边栏 `ctx.documentPreviews` 与 `sidebar.right.tab.document`，直接渲染独立的 `.mmd` 与 `.mermaid` 文件，
+  同时保留原生查看器菜单切换纯文本与文件刷新联动。
 
 ## 主要特性
 

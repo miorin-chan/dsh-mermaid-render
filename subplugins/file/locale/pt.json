@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Visualização de arquivos Mermaid",
+    "description": "Visualiza arquivos .mmd e .mermaid independentes na barra lateral direita como diagramas SVG interativos adaptados ao tema."
+  }
+}

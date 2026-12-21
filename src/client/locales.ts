@@ -21,6 +21,8 @@ export interface MermaidLabels {
   readonly loading: string
   readonly renderFailed: string
   readonly details: string
+  readonly emptyFile: string
+  readonly invalidUtf8: string
 }
 
 export type MermaidLabelKey = keyof MermaidLabels
@@ -43,6 +45,8 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     loading: 'Rendering diagram…',
     renderFailed: 'Could not render Mermaid diagram',
     details: 'Details',
+    emptyFile: 'Empty Mermaid file',
+    invalidUtf8: 'Could not decode file as UTF-8',
   },
   zh: {
     showSource: '查看源码',
@@ -61,6 +65,8 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     loading: '正在渲染图表…',
     renderFailed: '无法渲染 Mermaid 图表',
     details: '详情',
+    emptyFile: '空的 Mermaid 文件',
+    invalidUtf8: '无法按 UTF-8 解码此文件',
   },
   ja: {
     showSource: 'ソースを表示',
@@ -79,6 +85,8 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     loading: '図を描画しています…',
     renderFailed: 'Mermaid 図を描画できませんでした',
     details: '詳細',
+    emptyFile: '空の Mermaid ファイルです',
+    invalidUtf8: 'ファイルを UTF-8 としてデコードできませんでした',
   },
   de: {
     showSource: 'Quelltext anzeigen',
@@ -97,6 +105,8 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     loading: 'Diagramm wird gerendert…',
     renderFailed: 'Mermaid-Diagramm konnte nicht gerendert werden',
     details: 'Details',
+    emptyFile: 'Leere Mermaid-Datei',
+    invalidUtf8: 'Datei konnte nicht als UTF-8 dekodiert werden',
   },
   es: {
     showSource: 'Ver código',
@@ -115,6 +125,8 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     loading: 'Renderizando diagrama…',
     renderFailed: 'No se pudo renderizar el diagrama Mermaid',
     details: 'Detalles',
+    emptyFile: 'Archivo Mermaid vacío',
+    invalidUtf8: 'No se pudo decodificar el archivo como UTF-8',
   },
   fr: {
     showSource: 'Voir le source',
@@ -133,6 +145,8 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     loading: 'Rendu du diagramme…',
     renderFailed: 'Impossible de rendre le diagramme Mermaid',
     details: 'Détails',
+    emptyFile: 'Fichier Mermaid vide',
+    invalidUtf8: 'Impossible de décoder le fichier en UTF-8',
   },
   pt: {
     showSource: 'Ver código',
@@ -151,6 +165,8 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     loading: 'Renderizando diagrama…',
     renderFailed: 'Não foi possível renderizar o diagrama Mermaid',
     details: 'Detalhes',
+    emptyFile: 'Arquivo Mermaid vazio',
+    invalidUtf8: 'Não foi possível decodificar o arquivo como UTF-8',
   },
   ru: {
     showSource: 'Показать код',
@@ -169,5 +185,7 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     loading: 'Отрисовка диаграммы…',
     renderFailed: 'Не удалось отрисовать диаграмму Mermaid',
     details: 'Подробнее',
+    emptyFile: 'Пустой файл Mermaid',
+    invalidUtf8: 'Не удалось декодировать файл как UTF-8',
   },
 }

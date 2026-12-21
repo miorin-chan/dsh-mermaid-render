@@ -2,11 +2,13 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { apply as applyHost, createHostSceneRegistry, inject as hostInject } from '../index.js'
 import { apply as applyChat, inject as chatInject } from '../lib/chat.js'
-import { parseScenesPayload, SCENE_CHAT, SCENES_PATH } from '../lib/protocol.js'
+import { apply as applyFile, inject as fileInject } from '../lib/file.js'
+import { parseScenesPayload, SCENE_CHAT, SCENE_FILE, SCENES_PATH } from '../lib/protocol.js'
 
-test('declares expected Host inject dependencies for root and chat subpath rows', () => {
+test('declares expected Host inject dependencies for root and scene subpath rows', () => {
   assert.deepEqual(hostInject, ['connection'])
   assert.deepEqual(chatInject, ['dshMermaidRenderHost'])
+  assert.deepEqual(fileInject, ['dshMermaidRenderHost'])
 })
 
 test('parseScenesPayload accepts deduplicated strings and rejects malformed inputs', () => {
@@ -79,7 +81,7 @@ test('Host registry ref-counts concurrent activations and serves live scene list
 
   assert.deepEqual(await readScenes(), { scenes: [] })
 
-  // Mount subpath chat row.
+  // Mount subpath chat and file rows independently.
   const chatDisposers: Array<() => void> = []
   applyChat({
     dshMermaidRenderHost: provided.get('dshMermaidRenderHost'),
@@ -92,8 +94,24 @@ test('Host registry ref-counts concurrent activations and serves live scene list
 
   assert.deepEqual(await readScenes(), { scenes: [SCENE_CHAT] })
 
-  // Toggling chat row off removes 'chat' immediately while root route remains live.
+  const fileDisposers: Array<() => void> = []
+  applyFile({
+    dshMermaidRenderHost: provided.get('dshMermaidRenderHost'),
+    effect(fn: () => () => void) {
+      const dispose = fn()
+      fileDisposers.push(dispose)
+      return dispose
+    },
+  } as never)
+
+  assert.deepEqual(await readScenes(), { scenes: [SCENE_CHAT, SCENE_FILE] })
+
+  // Toggling chat row off removes 'chat' immediately while file row and root route stay live.
   for (const dispose of chatDisposers) dispose()
+  assert.deepEqual(await readScenes(), { scenes: [SCENE_FILE] })
+
+  // Toggling file row off clears all active scenes while root route remains live.
+  for (const dispose of fileDisposers) dispose()
   assert.deepEqual(await readScenes(), { scenes: [] })
 
   // Unloading root Host unregisters the route.

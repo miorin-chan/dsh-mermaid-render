@@ -14,10 +14,11 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-plugin-manager/types'
-import { parseScenesPayload, PLUGIN_ID, SCENE_CHAT, SCENES_PATH } from '../lib/protocol.js'
+import { parseScenesPayload, PLUGIN_ID, SCENE_CHAT, SCENE_FILE, SCENES_PATH } from '../lib/protocol.js'
 import { createDiagramCard } from './DiagramCard.js'
 import { LABELS, LOCALE_NS, type MermaidLabelKey } from './locales.js'
 import { mountChatScene } from './scenes/chat.js'
+import { decodeMermaidBytes, mountFileScene } from './scenes/file.js'
 import { createMermaidRenderService, parseFenceTitle, toMermaidRenderError } from './service.js'
 import { MERMAID_STYLES } from './styles.js'
 import { inlineThemeVariables, parseSvgDimensions, resolveCssValue } from './theme.js'
@@ -65,6 +66,7 @@ async function fetchActiveScenes(fetchImpl?: FetchLike): Promise<readonly string
 
 const SCENE_MOUNTERS: Readonly<Record<string, (ctx: Context, service: MermaidRenderService) => () => void>> = {
   [SCENE_CHAT]: mountChatScene,
+  [SCENE_FILE]: mountFileScene,
 }
 
 export const inject = ['locale', 'slots', 'remote']
@@ -129,6 +131,7 @@ export function apply(ctx: Context): void {
 /** Internal helpers exposed for deterministic unit tests. */
 export const __test = {
   createMermaidRenderService,
+  decodeMermaidBytes,
   fetchActiveScenes,
   inlineThemeVariables,
   parseFenceTitle,

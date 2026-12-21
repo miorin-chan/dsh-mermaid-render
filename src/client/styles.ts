@@ -259,4 +259,23 @@ export const MERMAID_STYLES = `
 .dsh-mmd-modal-stage > svg.pele {
   max-height: 100%;
 }
+
+.dsh-mmd-doc {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100%;
+  padding: 12px;
+  font-family: var(--dsw-font-family, inherit);
+  white-space: normal;
+}
+
+.dsh-mmd-doc-status {
+  margin: auto;
+  padding: 24px 12px;
+  color: var(--dsw-alias-label-tertiary);
+  font: 13px/20px var(--dsw-font-family);
+  text-align: center;
+}
 `

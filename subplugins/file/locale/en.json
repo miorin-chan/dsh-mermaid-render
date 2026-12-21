@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Mermaid file preview",
+    "description": "Previews standalone .mmd and .mermaid files in the right sidebar as interactive theme-aware SVG diagrams."
+  }
+}

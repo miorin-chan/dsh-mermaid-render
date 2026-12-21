@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <path d="M9 8.5C9 7.119 10.119 6 11.5 6H21.2L27 11.8V27.5C27 28.881 25.881 30 24.5 30H11.5C10.119 30 9 28.881 9 27.5V8.5Z" fill="url(#dsh-mmd-file-bg)" fill-opacity="0.14" stroke="url(#dsh-mmd-file-stroke)" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M21 6.2V10.5C21 11.328 21.672 12 22.5 12H26.8" stroke="url(#dsh-mmd-file-stroke)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 17.8V20.2M18 20.2H14V21.9M18 20.2H22V21.9" stroke="url(#dsh-mmd-file-stroke)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="14.9" y="14.6" width="6.2" height="3.2" rx="1.3" fill="url(#dsh-mmd-file-stroke)"/>
+  <rect x="11.3" y="21.9" width="5.4" height="3.2" rx="1.3" fill="url(#dsh-mmd-file-stroke)" fill-opacity="0.85"/>
+  <rect x="19.3" y="21.9" width="5.4" height="3.2" rx="1.3" fill="url(#dsh-mmd-file-stroke)" fill-opacity="0.65"/>
+  <defs>
+    <linearGradient id="dsh-mmd-file-bg" x1="9" y1="6" x2="27" y2="30" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6EB8FF"/>
+      <stop offset="1" stop-color="#4A65E8"/>
+    </linearGradient>
+    <linearGradient id="dsh-mmd-file-stroke" x1="9" y1="6" x2="27" y2="30" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5AA5FA"/>
+      <stop offset="1" stop-color="#4B5CE6"/>
+    </linearGradient>
+  </defs>
+</svg>

@@ -5,6 +5,7 @@
 export const PLUGIN_ID = 'dsh-mermaid-render'
 export const SCENES_PATH = '/api/dsh-mermaid-render.scenes'
 export const SCENE_CHAT = 'chat'
+export const SCENE_FILE = 'file'
 
 export interface MermaidRenderHostService {
   /** Mark a scene sub-plugin row active for the caller's lifetime; returns its disposer. */

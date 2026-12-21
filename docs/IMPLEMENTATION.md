@@ -12,9 +12,9 @@ DSH `0.3.0-rc.4` 的 `dsh-app-boot` 对包内子路径行（如 `@miorin/dsh-mer
   通过 `ctx.provide('dshMermaidRenderHost', registry)` 提供带引用计数的场景注册表，
   并通过 `ctx.connection.fetch.register` 注册认证只读路由 `GET /api/dsh-mermaid-render.scenes`，
   返回当前活跃的场景 ID 列表（`Cache-Control: no-store`），不占用常驻 SSE 连接。
-- **Host 子路径行（`src/lib/chat.ts` → `lib/chat.js`，导出为 `./chat`）**：仅声明 `inject = ['dshMermaidRenderHost']`，
-  在 `ctx.effect` 中调用 `ctx.dshMermaidRenderHost.activate('chat')`。
-  关闭该行时 Cordis 自动释放激活；关闭根行时子行自动挂起，同时浏览器模块表卸载整个 Client 模块。
+- **Host 子路径行（`src/lib/chat.ts` → `lib/chat.js`、`src/lib/file.ts` → `lib/file.js`）**：
+  仅声明 `inject = ['dshMermaidRenderHost']`，在 `ctx.effect` 中分别调用 `activate('chat')` / `activate('file')`。
+  关闭任意子行时 Cordis 自动释放激活；关闭根行时所有子行自动挂起，同时浏览器模块表卸载整个 Client 模块。
 - **Client 根包（`src/client/index.tsx` → `client.js`）**：
   - 通过 `ctx.provide('dshMermaidRender', service)` 向同页任意插件公开渲染服务与可选的 `DiagramCard` 视图壳；
   - 启动时以及收到 `ctx.remote.$on('plugin-manager/changed')` 或 `ctx.on('connection/reset')` 时拉取
@@ -37,13 +37,27 @@ DSH `0.3.0-rc.4` 的 `dsh-app-boot` 对包内子路径行（如 `@miorin/dsh-mer
 `streaming` 与宿主传入的原生代码卡片 `children` 交给 `ctx.dshMermaidRender.DiagramCard`。
 卡片根节点及全屏灯箱内容均标记 `data-archive-safe=""`，以兼容只读归档会话浏览。
 
+## 独立文件预览接入（`src/client/scenes/file.tsx`）
+
+通过 `ctx.inject(['documentPreviews'], ...)` 可选接入 `dsh-client-ui-sidebar-documentpreview`，
+不把文档预览包设为根包的硬依赖：
+
+- 向 `ctx.documentPreviews.register` 注册 `id: '@miorin/dsh-mermaid-render/file'`、`extensions: ['mmd', 'mermaid']`、
+  `loading: 'bytes-complete'`、`wrap: false` 的查看器元数据（`extension` 默认优先级高于 `builtin`，
+  顶部原生查看器菜单自动保留「纯文本」切换与文件刷新）；
+- 向 `sidebar.right.tab.document`（`keyed` 插槽）注册同名组件，
+  严格以 `TextDecoder('utf-8', { fatal: true })` 解码完整字节，空文件与非法 UTF-8 返回温和提示，
+  有效内容交给 `DiagramCard`（`variant="document"`，按 `resourceAddress` 设 `key` 以在同页签跳转文件时重置视图状态），
+  并在外层 `.dsh-mmd-doc` 重置 `TextPreview` 继承的 `white-space: pre` 与等宽字体。
+
 ## 升级验证点
 
 DSH 升级后重点复核：
 
-1. `dsh-app-boot` 子路径元数据解析（`./chat/locale/*.json` 与 `./chat/icon`）在插件页展示正常；
+1. `dsh-app-boot` 子路径元数据解析（`./chat/locale/*.json`、`./chat/icon`、
+   `./file/locale/*.json` 与 `./file/icon`）在插件页展示正常；
 2. `dsh-client-modules` 包内分块路由（`/plugins/@miorin/dsh-mermaid-render/client.pele.js`）与
    `require.async` 正常加载；
-3. `conversation.chat.markdown.fence` 插槽签名、`ctx.connection.fetch.register`、
-   `plugin-manager/changed` 转发事件以及 `@deepseek-ai/dsh-client-ui-primitives` 导出的 `Modal` / `Menu`
-   / `Tooltip` / 图标与 `--dsw-alias-*` 主题变量保持兼容。
+3. `conversation.chat.markdown.fence`、`ctx.documentPreviews` 与 `sidebar.right.tab.document` 签名、
+   `ctx.connection.fetch.register`、`plugin-manager/changed` 转发事件以及 `@deepseek-ai/dsh-client-ui-primitives`
+   导出的 `Modal` / `Menu` / `Tooltip` / 图标与 `--dsw-alias-*` 主题变量保持兼容。

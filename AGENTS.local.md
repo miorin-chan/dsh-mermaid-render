@@ -8,8 +8,8 @@ Where the two conflict, this file wins.
 ## Scope
 
 This bundle provides the lightweight `dshMermaidRender` rendering service (powered by Pele)
-with an optional shared diagram card, plus toggleable subpath scene rows (starting with
-`@miorin/dsh-mermaid-render/chat`).
+with an optional shared diagram card, plus toggleable subpath scene rows (`@miorin/dsh-mermaid-render/chat`
+and `@miorin/dsh-mermaid-render/file`).
 Keep the rendering service free of scene-specific logic, and keep each scene sub-plugin thin.
 
 ## Project documentation

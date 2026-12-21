@@ -5,3 +5,5 @@
       name: '@miorin/dsh-mermaid-render'
     - id: dsh-mermaid-render-chat
       name: '@miorin/dsh-mermaid-render/chat'
+    - id: dsh-mermaid-render-file
+      name: '@miorin/dsh-mermaid-render/file'
