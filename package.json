@@ -1,7 +1,6 @@
 {
   "name": "@miorin/dsh-mermaid-render",
   "version": "0.1.0",
-  "private": true,
   "license": "MIT",
   "description": "Lightweight Mermaid rendering service and shared diagram card powered by Pele, with toggleable scene sub-plugins.",
   "type": "module",
@@ -104,5 +103,17 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "typescript": "5.7.3"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/miorin-chan/dsh-mermaid-render.git"
+  },
+  "homepage": "https://github.com/miorin-chan/dsh-mermaid-render#readme",
+  "bugs": {
+    "url": "https://github.com/miorin-chan/dsh-mermaid-render/issues"
   }
 }
