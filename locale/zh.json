@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Mermaid 渲染服务",
-    "description": "基于 Pele 的轻量 Mermaid 渲染服务与共享图表视图壳，按场景通过独立子插件行启用。"
+    "description": "在对话、Markdown 预览和 .mmd 文件中把 Mermaid 代码画成图表，各处可单独开关。",
+    "detail": "docs/DETAIL.zh.md"
   }
 }

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Servicio de renderizado Mermaid",
-    "description": "Servicio ligero de renderizado Mermaid y tarjeta compartida con Pele, con sub-plugins por escena activables."
+    "description": "Dibuja diagramas Mermaid en chats, vistas previas de Markdown y archivos .mmd. Cada lugar se activa por separado."
   }
 }

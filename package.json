@@ -52,7 +52,9 @@
     "DESIGN.md",
     "CHANGELOG.md",
     "docs/README.md",
-    "docs/IMPLEMENTATION.md"
+    "docs/IMPLEMENTATION.md",
+    "docs/DETAIL.md",
+    "docs/DETAIL.zh.md"
   ],
   "engines": {
     "dsh": ">=0.3.0-rc.4 <0.3.1-0"

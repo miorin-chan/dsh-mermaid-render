@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Mermaid レンダリングサービス",
-    "description": "Pele を用いた軽量な Mermaid 描画サービスと共通図カード。シーンごとのサブプラグイン行で有効化できます。"
+    "description": "チャット、Markdown プレビュー、.mmd ファイルの Mermaid コードを図として表示します。場所ごとにオン・オフできます。"
   }
 }

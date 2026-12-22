@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Mermaid-Rendering-Dienst",
-    "description": "Schlanker Mermaid-Rendering-Dienst und gemeinsame Diagrammkarte auf Basis von Pele mit schaltbaren Szenen-Sub-Plugins."
+    "description": "Zeichnet Mermaid-Diagramme in Chats, Markdown-Vorschauen und .mmd-Dateien. Jeder Ort lässt sich einzeln ein- und ausschalten."
   }
 }
