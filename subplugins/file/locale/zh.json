@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Mermaid 文件预览",
-    "description": "在右侧边栏将独立的 .mmd 与 .mermaid 文件渲染为随主题联动的交互式 SVG 图表。"
+    "description": "在右侧栏把 .mmd 和 .mermaid 文件显示为随主题变化的 SVG 图表。"
   }
 }

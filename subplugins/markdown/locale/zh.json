@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Markdown 预览 Mermaid 渲染",
-    "description": "可选的右侧边栏 .md 与 .markdown 并列查看器，将文档内的 mermaid 与 mmd 代码块渲染为交互式 SVG 图表。"
+    "description": "在右侧栏预览 .md 和 .markdown 文件，并画出其中的 Mermaid 图表。"
   }
 }
