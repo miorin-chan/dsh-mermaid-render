@@ -1,1 +1,1 @@
-<!-- Preview image pending. Add the guide link once this repository is public. -->
+![对话中画出的 Mermaid 流程图](assets/screenshots/main-light.png)
