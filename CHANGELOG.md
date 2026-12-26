@@ -2,6 +2,10 @@
 
 All notable changes to `@miorin/dsh-mermaid-render` are documented in this file.
 
+## 0.1.1 — 2026-12-26
+
+- Support the DSH 0.4.0 release line.
+
 ## 0.1.0
 
 - Add the `dshMermaidRender` Client service powered by `pele@1.13.0` via an on-demand `client.pele.js` chunk.
