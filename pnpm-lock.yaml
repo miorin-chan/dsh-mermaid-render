@@ -35,6 +35,9 @@ importers:
       '@deepseek-ai/dsh-plugin-manager':
         specifier: 0.4.0-alpha.1
         version: 0.4.0-alpha.1(df885a363c22c65784211ec0a943b5b0)
+      '@miorin/dsh-http-bridge':
+        specifier: 0.1.0
+        version: 0.1.0
       '@miorin/dsh-plugin-test-kit':
         specifier: 0.1.1
         version: 0.1.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -524,6 +527,10 @@ packages:
   '@eslint-community/regexpp@4.12.4':
     resolution: {integrity: sha512-1qH3WeISXHFS8P3QI0lntHlMrlfTh1OarxlRbPNDEkSCqoyXC3apBE7MDyRKOL8HpuW48aQtff30wvEFww/4ww==}
     engines: {node: ^12.0.0 || ^14.0.0 || >=16.0.0}
+
+  '@miorin/dsh-http-bridge@0.1.0':
+    resolution: {integrity: sha512-02V5r4sP9oNd2WmQR5/uyxKd7ELdz9Uxl+L5OWKJ/TNdgC2UanCP/M84tb4YtSypHdslyPAENYVCMyljLRbv0g==}
+    engines: {node: ^22.18.0 || >=24.11.0}
 
   '@miorin/dsh-plugin-test-kit@0.1.1':
     resolution: {integrity: sha512-Z8hPOPGpqEduHSn3h7n851kIoI0dJ/kKlLwrVip0tXayaO5edR/rmcKE1qwt48yhg9zJpQcrj6oYFEgCHxn2JQ==}
@@ -1163,6 +1170,8 @@ snapshots:
     optional: true
 
   '@eslint-community/regexpp@4.12.4': {}
+
+  '@miorin/dsh-http-bridge@0.1.0': {}
 
   '@miorin/dsh-plugin-test-kit@0.1.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     optionalDependencies:

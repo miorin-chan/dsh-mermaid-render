@@ -14,6 +14,7 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-plugin-manager/types'
+import { fetchBridge, resolveTransportFetch } from '@miorin/dsh-http-bridge/client'
 import { parseScenesPayload, PLUGIN_ID, SCENE_CHAT, SCENE_FILE, SCENE_MARKDOWN, SCENES_PATH } from '../lib/protocol.js'
 import { createDiagramCard } from './DiagramCard.js'
 import { LABELS, LOCALE_NS, type MermaidLabelKey } from './locales.js'
@@ -45,20 +46,20 @@ export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
 /** Resolve the authenticated fetch carrier for both Web and Desktop Electron windows. */
 export function resolveFetch(override?: FetchLike): FetchLike | undefined {
-  if (override !== undefined) return override
-  const transport = (globalThis as { __DSH_TRANSPORT__?: { readonly fetch?: FetchLike } }).__DSH_TRANSPORT__?.fetch
-  if (typeof transport === 'function') return transport
-  return typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : undefined
+  try {
+    return resolveTransportFetch(override)
+  } catch {
+    return undefined
+  }
 }
 
 async function fetchActiveScenes(fetchImpl?: FetchLike): Promise<readonly string[] | null> {
-  const carrier = resolveFetch(fetchImpl)
-  if (carrier === undefined) return null
   try {
-    const response = await carrier(SCENES_PATH, {
+    const response = await fetchBridge(SCENES_PATH, {
       method: 'GET',
       credentials: 'same-origin',
       headers: { accept: 'application/json' },
+      ...(fetchImpl !== undefined ? { fetch: fetchImpl } : {}),
     })
     return response.ok ? parseScenesPayload(await response.json()) : null
   } catch {

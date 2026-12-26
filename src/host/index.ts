@@ -8,6 +8,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-connection'
+import { jsonResponse, registerFetchRoute } from '@miorin/dsh-http-bridge/host'
 import { SCENES_PATH, type MermaidRenderHostService } from '../lib/protocol.js'
 
 export const inject = ['connection']
@@ -37,16 +38,11 @@ export function createHostSceneRegistry(): MermaidRenderHostService {
 export function apply(ctx: Context): void {
   const registry = createHostSceneRegistry()
   ctx.provide('dshMermaidRenderHost', registry)
-  ctx.effect(() => {
-    const unregister = ctx.connection.fetch.register({
-      path: SCENES_PATH,
-      methods: ['GET'],
-      requestBody: 'buffered',
-      fetch: async () => Response.json(
-        { scenes: registry.list() },
-        { headers: { 'Cache-Control': 'no-store' } },
-      ),
-    })
-    return async () => { await unregister() }
-  }, 'dsh-mermaid-render: scenes route')
+  registerFetchRoute(ctx, {
+    path: SCENES_PATH,
+    methods: ['GET'],
+    requestBody: 'buffered',
+    description: 'dsh-mermaid-render: scenes route',
+    handle: () => jsonResponse({ scenes: registry.list() }),
+  })
 }
