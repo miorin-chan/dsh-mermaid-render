@@ -1,33 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import {
+  assertEightLocaleParity,
+  createTestContext,
+  createTestPrimitives,
+  loadClientBundle,
+} from '@miorin/dsh-plugin-test-kit'
 
-/** Capture both root client registration and the package-local Pele chunk registration. */
-const registrations: Array<{
-  id: string
-  chunk?: string
-  factory: (req: ((name: string) => unknown) & { async?: (specifier: string) => Promise<unknown> }) => Record<string, unknown>
-}> = []
+const clientUrl = new URL('../client.js', import.meta.url)
 
-;(globalThis as { window?: unknown }).window = {
-  __ModuleLoader__: {
-    load(entry: (typeof registrations)[number]) {
-      registrations.push(entry)
-    },
-  },
-}
-
-await import('../client.js')
-await import('../client.pele.js')
-
-const rootEntry = registrations.find((entry) => entry.chunk === undefined)
-const peleEntry = registrations.find((entry) => entry.chunk === 'client.pele.js')
-
-assert.ok(rootEntry, 'client.js registers root entry')
-assert.equal(rootEntry.id, '@miorin/dsh-mermaid-render')
-assert.ok(peleEntry, 'client.pele.js registers package-local chunk')
-assert.equal(peleEntry.id, '@miorin/dsh-mermaid-render')
-
-/** Minimal React & DSH primitive stubs for deterministic headless testing. */
+/** Stateless VDOM stand-ins for pure render-output inspection without hook state/effect scheduling. */
 const react = {
   createElement: (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]) => ({
     type,
@@ -47,55 +29,17 @@ const react = {
 }
 const jsx = (type: unknown, props: Record<string, unknown>) => react.createElement(type, props)
 const jsxRuntime = { jsx, jsxs: jsx, Fragment: 'fragment' }
-const IconStub = (props: Record<string, unknown>) => react.createElement('svg', props)
-const primitives = {
-  FenceCodeBlock: (props: Record<string, unknown>) => react.createElement('fence-code', props),
-  FenceMathBlock: (props: Record<string, unknown>) => react.createElement('fence-math', props),
-  IconCheckOutlineRegular: IconStub,
-  IconCopyOutlineRegular: IconStub,
-  IconDownloadOutlineRegular: IconStub,
-  IconEyeOutlineRegular: IconStub,
-  IconFullscreenOutlineRegular: IconStub,
-  IconPlusOutlineRegular: IconStub,
-  IconRefreshOutlineRegular: IconStub,
-  IconWarningOutlineRegular: IconStub,
-  MarkdownDelegateProvider: (props: Record<string, unknown>) => react.createElement('md-delegate', props, props.children),
-  MarkdownText: (props: Record<string, unknown>) => react.createElement('md-text', props),
-  Menu: (props: Record<string, unknown>) => react.createElement('div', props, props.anchor),
-  Modal: (props: Record<string, unknown>) => react.createElement('div', props, props.children),
-  Tooltip: ({ children }: { children: unknown }) => children,
-  useClipboardCopy: () => ({ copied: false, onCopy: () => {} }),
+const primitives = createTestPrimitives(react, {
   writeClipboard: async () => {},
-}
-
-let chunkLoadCount = 0
-const peleExports = peleEntry.factory((name) => {
-  throw new Error(`unexpected pele chunk require(${name})`)
 })
 
-const clientRequire = Object.assign(
-  (name: string) => {
-    if (name === 'react') return react
-    if (name === 'react/jsx-runtime') return jsxRuntime
-    if (name === '@deepseek-ai/dsh-client-ui-primitives') return primitives
-    throw new Error(`unexpected require(${name})`)
-  },
-  {
-    async: async (specifier: string) => {
-      assert.equal(specifier, './client.pele.js')
-      chunkLoadCount += 1
-      return peleExports
-    },
-  },
-)
-
-const plugin = rootEntry.factory(clientRequire) as {
+interface MermaidClientPlugin {
   inject: string[]
   apply: (ctx: unknown) => void
   __test: {
     applyMaxHeightAspect: (container: unknown, result: { width: number; height: number }) => boolean
     createMermaidRenderService: (opts: {
-      loadChunk?: () => Promise<typeof peleExports>
+      loadChunk?: () => Promise<unknown>
       createCard: (svc: unknown) => () => null
     }) => {
       ready: boolean
@@ -120,22 +64,30 @@ const plugin = rootEntry.factory(clientRequire) as {
   }
 }
 
+function loadMermaidBundle() {
+  return loadClientBundle<MermaidClientPlugin>(clientUrl, {
+    expectedId: '@miorin/dsh-mermaid-render',
+    react,
+    jsxRuntime,
+    primitives,
+  })
+}
+
+const plugin = loadMermaidBundle().plugin
+
 test('declares required Client services without coupling to optional Host routes', () => {
   assert.deepEqual([...plugin.inject].sort(), ['locale', 'remote', 'slots'])
 })
 
 test('lazy-loads client.pele.js on first diagram render, caches output, and blocks unsafe links/images/styles', async () => {
-  let loads = 0
-  const service = plugin.__test.createMermaidRenderService({
-    loadChunk: async () => {
-      loads += 1
-      return peleExports
-    },
+  const loaded = loadMermaidBundle()
+  const service = loaded.plugin.__test.createMermaidRenderService({
     createCard: () => () => null,
   })
 
   assert.equal(service.ready, false)
-  assert.equal(loads, 0)
+  assert.deepEqual(loaded.requiredAsyncModules, [])
+  assert.deepEqual(loaded.loadedChunks, [])
 
   const diagram = `%%{init: {"themeCSS": "@import url(https://evil.example/a.css);"}}%%
 flowchart LR
@@ -147,7 +99,8 @@ flowchart LR
   assert.equal(await service.detectType(diagram), 'flowchart')
   assert.equal(await service.supports(diagram), true)
   assert.equal(service.ready, true)
-  assert.equal(loads, 1)
+  assert.deepEqual(loaded.requiredAsyncModules, ['./client.pele.js'])
+  assert.deepEqual(loaded.loadedChunks, ['client.pele.js'])
 
   const first = await service.render(diagram)
   const second = await service.render(diagram)
@@ -263,10 +216,7 @@ test('theme helpers recursively expand CSS variables, inline them onto SVG, and 
 })
 
 test('registers service, hot-toggles chat, file, and markdown scenes on plugin-manager/changed, and cleans up completely', async () => {
-  const effects: Array<() => void> = []
-  const provided = new Map<string, unknown>()
-  const locales = new Map<string, Record<string, unknown>>()
-  const slots = new Map<string, { key: string; id?: string; locale?: string; component: (props: Record<string, unknown>) => unknown }>()
+  const loaded = loadMermaidBundle()
   const documentPreviews = new Map<string, {
     id: string
     extensions: readonly string[]
@@ -275,20 +225,8 @@ test('registers service, hot-toggles chat, file, and markdown scenes on plugin-m
     wrap: boolean
   }>()
   const styles: Array<{ dataset: Record<string, string>; textContent: string; removed: boolean; remove: () => void }> = []
-  const listeners = new Map<string, Set<() => void>>()
-
-  const emit = (event: string) => {
-    for (const fn of listeners.get(event) ?? []) fn()
-  }
-  const on = (event: string, fn: () => void) => {
-    let set = listeners.get(event)
-    if (!set) listeners.set(event, (set = new Set()))
-    set.add(fn)
-    return () => { set?.delete(fn) }
-  }
 
   let hostScenes: string[] = ['chat', 'file', 'markdown']
-  let hasDocumentPreviews = true
   const transportGlobal = globalThis as { __DSH_TRANSPORT__?: unknown; document?: unknown }
   const prevTransport = transportGlobal.__DSH_TRANSPORT__
   const prevDocument = transportGlobal.document
@@ -319,73 +257,38 @@ test('registers service, hot-toggles chat, file, and markdown scenes on plugin-m
     },
   }
 
-  try {
-    const slotApi = {
-      inject: (_name: string, callback: () => () => void) => callback(),
-      register(opts: { name: string; key: string; id?: string; locale?: string }, component: (props: Record<string, unknown>) => unknown) {
-        const slotKey = `${opts.name}:${opts.key}`
-        slots.set(slotKey, { key: opts.key, id: opts.id, locale: opts.locale, component })
-        return () => { slots.delete(slotKey) }
+  const ctx = createTestContext({
+    activeLocale: 'en',
+    services: {
+      documentPreviews: previewRegistry,
+    },
+  })
+  ctx.setService('remote', { $on: ctx.on })
+  // Test-kit 0.1.1 returns a disposer function from ctx.inject, while Cordis returns a ForkScope with .dispose().
+  const pluginCtx = Object.create(ctx, {
+    inject: {
+      value(deps: Parameters<typeof ctx.inject>[0], callback: Parameters<typeof ctx.inject>[1]) {
+        const dispose = ctx.inject(deps, callback)
+        return { dispose }
       },
-    }
-    const ctx = {
-      effect(fn: () => () => void) {
-        const dispose = fn()
-        effects.push(dispose)
-        return dispose
-      },
-      provide(name: string, value: unknown) {
-        provided.set(name, value)
-        effects.push(() => { provided.delete(name) })
-        return () => { provided.delete(name) }
-      },
-      inject(deps: string[], callback: (scope: unknown) => void) {
-        const scopeEffects: Array<() => void> = []
-        if (deps.includes('documentPreviews') && hasDocumentPreviews) {
-          callback({
-            get: (name: string) => (name === 'documentPreviews' ? previewRegistry : undefined),
-            effect: (fn: () => () => void) => {
-              const dispose = fn()
-              scopeEffects.push(dispose)
-              return dispose
-            },
-            slots: slotApi,
-          })
-        }
-        return {
-          dispose() {
-            for (const dispose of scopeEffects.splice(0)) dispose()
-          },
-        }
-      },
-      on,
-      remote: { $on: on },
-      locale: {
-        register(ns: string, dict: Record<string, unknown>) {
-          locales.set(ns, dict)
-          return () => { locales.delete(ns) }
-        },
-        bind: (ns: string) => (key: string) => {
-          const dict = locales.get(ns) as { en?: Record<string, string> } | undefined
-          return dict?.en?.[key] ?? key
-        },
-        subscribe: () => () => {},
-        getSnapshot: () => ({ active: 'en' }),
-      },
-      slots: slotApi,
-    }
+    },
+  })
 
-    const loadsBefore = chunkLoadCount
-    plugin.apply(ctx)
+  const findSlot = (name: string, key: string) =>
+    ctx.slots.entries(name).find((entry) => entry.options.key === key)
+
+  try {
+    loaded.plugin.apply(pluginCtx)
     // Wait for initial microtask fetch of /api/dsh-mermaid-render.scenes.
     await new Promise((r) => setTimeout(r, 10))
 
-    assert.equal(chunkLoadCount, loadsBefore, 'Pele chunk is NOT loaded during boot')
-    assert.ok(provided.has('dshMermaidRender'), 'client service is provided')
+    assert.deepEqual(loaded.requiredAsyncModules, [], 'Pele chunk is NOT loaded during boot')
+    assert.deepEqual(loaded.loadedChunks, [], 'Pele chunk is NOT loaded during boot')
+    assert.ok(ctx.get('dshMermaidRender'), 'client service is provided')
     assert.equal(styles.length, 1)
-    assert.equal(Object.keys(locales.get('dsh-mermaid-render') ?? {}).length, 8)
-    assert.ok(slots.has('conversation.chat.markdown.fence:mermaid'))
-    assert.ok(slots.has('conversation.chat.markdown.fence:mmd'))
+    assertEightLocaleParity(ctx.locale.getNamespace('dsh-mermaid-render'))
+    assert.ok(findSlot('conversation.chat.markdown.fence', 'mermaid'))
+    assert.ok(findSlot('conversation.chat.markdown.fence', 'mmd'))
 
     // File scene registers documentPreviews metadata and sidebar.right.tab.document body.
     const fileDef = documentPreviews.get('@miorin/dsh-mermaid-render/file')
@@ -395,9 +298,9 @@ test('registers service, hot-toggles chat, file, and markdown scenes on plugin-m
     assert.equal(fileDef.loading, 'bytes-complete')
     assert.equal(fileDef.wrap, false)
 
-    const fileSlot = slots.get('sidebar.right.tab.document:@miorin/dsh-mermaid-render/file')
+    const fileSlot = findSlot('sidebar.right.tab.document', '@miorin/dsh-mermaid-render/file')
     assert.ok(fileSlot, 'file viewer body slot is registered')
-    assert.equal(fileSlot.locale, 'dsh-mermaid-render')
+    assert.equal(fileSlot.options.locale, 'dsh-mermaid-render')
 
     // Valid UTF-8 file renders DiagramCard in document variant inside .dsh-mmd-doc.
     const encoder = new TextEncoder()
@@ -443,9 +346,9 @@ test('registers service, hot-toggles chat, file, and markdown scenes on plugin-m
     assert.equal(mdDef.loading, 'bytes-complete')
     assert.equal(mdDef.wrap, false)
 
-    const mdSlot = slots.get('sidebar.right.tab.document:@miorin/dsh-mermaid-render/markdown')
+    const mdSlot = findSlot('sidebar.right.tab.document', '@miorin/dsh-mermaid-render/markdown')
     assert.ok(mdSlot, 'markdown viewer body slot is registered')
-    assert.equal(mdSlot.locale, 'dsh-mermaid-render')
+    assert.equal(mdSlot.options.locale, 'dsh-mermaid-render')
 
     const mdOut = renderBody(mdSlot.component({
       resourceAddress: 'dsh-resource://file/s1/docs/design.md',
@@ -491,7 +394,7 @@ test('registers service, hot-toggles chat, file, and markdown scenes on plugin-m
     )
 
     // renderCode routes mermaid/mmd to DiagramCard (with FenceCodeBlock fallback), math to FenceMathBlock, others to FenceCodeBlock.
-    const svc = provided.get('dshMermaidRender') as {
+    const svc = ctx.get('dshMermaidRender') as {
       DiagramCard: unknown
       render: (code: string) => Promise<{ svg: string }>
     }
@@ -523,7 +426,7 @@ test('registers service, hot-toggles chat, file, and markdown scenes on plugin-m
     assert.equal(mdSlot.component({ resourceAddress: 'dsh-resource://file/s1/a.md', content: { kind: 'text' } }), null)
 
     // While streaming, the chat fence layer passes straight through to native children.
-    const layer = slots.get('conversation.chat.markdown.fence:mermaid')!.component
+    const layer = findSlot('conversation.chat.markdown.fence', 'mermaid')!.component
     const fallbackChild = { type: 'native-code-block' }
     const streamingOut = layer({
       lang: 'mermaid',
@@ -535,48 +438,47 @@ test('registers service, hot-toggles chat, file, and markdown scenes on plugin-m
 
     // Calling the service triggers lazy chunk load via require.async('./client.pele.js').
     const rendered = await svc.render('flowchart LR\n  A --> B')
-    assert.equal(chunkLoadCount, loadsBefore + 1)
+    assert.deepEqual(loaded.requiredAsyncModules, ['./client.pele.js'])
+    assert.deepEqual(loaded.loadedChunks, ['client.pele.js'])
     assert.ok(rendered.svg.includes('<svg '))
 
     // Toggling off the markdown row alone removes only the markdown viewer while file and chat stay mounted.
     hostScenes = ['chat', 'file']
-    emit('plugin-manager/changed')
+    ctx.emit('plugin-manager/changed')
     await new Promise((r) => setTimeout(r, 10))
     assert.equal(documentPreviews.has('@miorin/dsh-mermaid-render/markdown'), false)
-    assert.equal(slots.has('sidebar.right.tab.document:@miorin/dsh-mermaid-render/markdown'), false)
+    assert.equal(findSlot('sidebar.right.tab.document', '@miorin/dsh-mermaid-render/markdown'), undefined)
     assert.ok(documentPreviews.has('@miorin/dsh-mermaid-render/file'))
-    assert.ok(slots.has('conversation.chat.markdown.fence:mermaid'))
+    assert.ok(findSlot('conversation.chat.markdown.fence', 'mermaid'))
 
     // Toggling off the file row alone removes only the file viewer while chat stays mounted.
     hostScenes = ['chat']
-    emit('plugin-manager/changed')
+    ctx.emit('plugin-manager/changed')
     await new Promise((r) => setTimeout(r, 10))
     assert.equal(documentPreviews.size, 0)
-    assert.equal(slots.has('sidebar.right.tab.document:@miorin/dsh-mermaid-render/file'), false)
-    assert.ok(slots.has('conversation.chat.markdown.fence:mermaid'))
+    assert.equal(findSlot('sidebar.right.tab.document', '@miorin/dsh-mermaid-render/file'), undefined)
+    assert.ok(findSlot('conversation.chat.markdown.fence', 'mermaid'))
 
     // Toggling off all scene rows keeps root service alive with zero scene registrations.
     hostScenes = []
-    emit('plugin-manager/changed')
+    ctx.emit('plugin-manager/changed')
     await new Promise((r) => setTimeout(r, 10))
-    assert.equal(slots.size, 0)
+    assert.equal(ctx.slots.size, 0)
     assert.equal(documentPreviews.size, 0)
-    assert.ok(provided.has('dshMermaidRender'), 'root service stays active when all scene rows are disabled')
+    assert.ok(ctx.get('dshMermaidRender'), 'root service stays active when all scene rows are disabled')
 
     // Re-enabling file row when documentPreviews is unavailable stays safe without throwing.
-    hasDocumentPreviews = false
+    ctx.removeService('documentPreviews')
     hostScenes = ['chat', 'file']
-    emit('connection/reset')
+    ctx.emit('connection/reset')
     await new Promise((r) => setTimeout(r, 10))
-    assert.ok(slots.has('conversation.chat.markdown.fence:mermaid'))
+    assert.ok(findSlot('conversation.chat.markdown.fence', 'mermaid'))
     assert.equal(documentPreviews.size, 0)
 
     // Unloading the root plugin releases every resource cleanly.
-    for (const dispose of effects) dispose()
-    assert.equal(provided.size, 0)
-    assert.equal(slots.size, 0)
+    ctx.disposeSync()
+    ctx.assertClean()
     assert.equal(documentPreviews.size, 0)
-    assert.equal(locales.size, 0)
     assert.equal(styles[0].removed, true)
   } finally {
     transportGlobal.__DSH_TRANSPORT__ = prevTransport
