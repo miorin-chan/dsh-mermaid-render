@@ -233,7 +233,7 @@ export const MERMAID_STYLES = `
   overflow-x: auto;
 }
 
-.dsh-mmd-modal {
+.dsh-mmd-modal.dsh-mmd-modal {
   width: min(92vw, 1120px) !important;
   max-width: 92vw !important;
 }
