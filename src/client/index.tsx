@@ -15,6 +15,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-plugin-manager/types'
 import { fetchBridge, resolveTransportFetch } from '@miorin/dsh-http-bridge/client'
+import { mountPluginStyle } from '@miorin/dsh-client-micro-ui/style'
 import { parseScenesPayload, PLUGIN_ID, SCENE_CHAT, SCENE_FILE, SCENE_MARKDOWN, SCENES_PATH } from '../lib/protocol.js'
 import { createDiagramCard } from './DiagramCard.js'
 import { LABELS, LOCALE_NS, type MermaidLabelKey } from './locales.js'
@@ -79,14 +80,7 @@ export function apply(ctx: Context): void {
   ctx.effect(() => ctx.locale.register(LOCALE_NS, LABELS), `${PLUGIN_ID}: locale`)
   const translate = ctx.locale.bind(LOCALE_NS)
 
-  ctx.effect(() => {
-    if (typeof document === 'undefined' || !document.head) return () => {}
-    const style = document.createElement('style')
-    style.dataset.plugin = PLUGIN_ID
-    style.textContent = MERMAID_STYLES
-    document.head.appendChild(style)
-    return () => { style.remove() }
-  }, `${PLUGIN_ID}: styles`)
+  ctx.effect(() => mountPluginStyle(PLUGIN_ID, MERMAID_STYLES), `${PLUGIN_ID}: styles`)
 
   const service = createMermaidRenderService({
     createCard: (svc) => createDiagramCard(svc, {
