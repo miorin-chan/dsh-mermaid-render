@@ -63,6 +63,13 @@
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
+    "build": {
+      "lazyChunk": {
+        "entry": "src/client/pele-chunk.ts",
+        "file": "client.pele.js",
+        "global": "__DSH_LOAD_PELE__"
+      }
+    },
     "client": {
       "platform": "web",
       "immediately": true,
