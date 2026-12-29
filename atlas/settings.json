@@ -3,9 +3,28 @@
   "owner": "@miorin/dsh-mermaid-render",
   "items": [
     {
-      "id": "detail",
-      "control": "detail",
-      "group": "@miorin/dsh-atlas-profile#read",
+      "id": "enabled",
+      "row": ".",
+      "control": "switch",
+      "group": "@miorin/dsh-atlas-profile#workspace",
+      "surface": [
+        "chat",
+        "right"
+      ],
+      "keywords": {
+        "en": [
+          "mermaid",
+          "diagram",
+          "flowchart",
+          "chart"
+        ],
+        "zh": [
+          "图表",
+          "流程图",
+          "时序图",
+          "mermaid"
+        ]
+      },
       "title": {
         "de": "Mermaid-Rendering-Dienst",
         "en": "Mermaid renderer",
@@ -15,7 +34,248 @@
         "pt": "Serviço de renderização Mermaid",
         "ru": "Сервис рендеринга Mermaid",
         "zh": "Mermaid 渲染服务"
-      }
+      },
+      "options": [
+        {
+          "id": "on",
+          "label": {
+            "de": "Ein",
+            "en": "On",
+            "es": "Activado",
+            "fr": "Activé",
+            "ja": "オン",
+            "pt": "Ativado",
+            "ru": "Вкл.",
+            "zh": "开启"
+          },
+          "target": {
+            "enabled": true
+          }
+        },
+        {
+          "id": "off",
+          "label": {
+            "de": "Aus",
+            "en": "Off",
+            "es": "Desactivado",
+            "fr": "Désactivé",
+            "ja": "オフ",
+            "pt": "Desativado",
+            "ru": "Выкл.",
+            "zh": "关闭"
+          },
+          "target": {
+            "enabled": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat",
+      "row": "./chat",
+      "control": "switch",
+      "group": "@miorin/dsh-atlas-profile#workspace",
+      "surface": [
+        "chat"
+      ],
+      "title": {
+        "de": "Mermaid im Chat",
+        "en": "Mermaid in chat",
+        "es": "Mermaid en el chat",
+        "fr": "Mermaid dans le chat",
+        "ja": "チャット内 Mermaid 描画",
+        "pt": "Mermaid no chat",
+        "ru": "Mermaid в чате",
+        "zh": "会话 Mermaid 渲染"
+      },
+      "description": {
+        "de": "Rendert mermaid- und mmd-Codeblöcke in Unterhaltungen als interaktive, themenangepasste SVG-Diagramme.",
+        "en": "Renders mermaid and mmd code blocks in conversations as interactive theme-aware SVG diagrams.",
+        "es": "Renderiza bloques de código mermaid y mmd en conversaciones como diagramas SVG interactivos adaptados al tema.",
+        "fr": "Rend les blocs de code mermaid et mmd dans les conversations en diagrammes SVG interactifs adaptés au thème.",
+        "ja": "会話内の mermaid および mmd コードブロックをテーマ連動のインタラクティブ SVG 図として描画します。",
+        "pt": "Renderiza blocos de código mermaid e mmd nas conversas como diagramas SVG interativos adaptados ao tema.",
+        "ru": "Отображает блоки кода mermaid и mmd в диалогах как интерактивные SVG-диаграммы в теме интерфейса.",
+        "zh": "将会话中的 mermaid 与 mmd 代码块渲染为随主题联动的交互式 SVG 图表。"
+      },
+      "options": [
+        {
+          "id": "on",
+          "label": {
+            "de": "Ein",
+            "en": "On",
+            "es": "Activado",
+            "fr": "Activé",
+            "ja": "オン",
+            "pt": "Ativado",
+            "ru": "Вкл.",
+            "zh": "开启"
+          },
+          "target": {
+            "enabled": true
+          },
+          "requires": [
+            {
+              "item": "@miorin/dsh-mermaid-render#enabled",
+              "option": "on"
+            }
+          ]
+        },
+        {
+          "id": "off",
+          "label": {
+            "de": "Aus",
+            "en": "Off",
+            "es": "Desactivado",
+            "fr": "Désactivé",
+            "ja": "オフ",
+            "pt": "Desativado",
+            "ru": "Выкл.",
+            "zh": "关闭"
+          },
+          "target": {
+            "enabled": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "file",
+      "row": "./file",
+      "control": "switch",
+      "group": "@miorin/dsh-atlas-profile#workspace",
+      "surface": [
+        "right"
+      ],
+      "title": {
+        "de": "Mermaid-Dateivorschau",
+        "en": "Mermaid file preview",
+        "es": "Vista previa de archivos Mermaid",
+        "fr": "Aperçu de fichiers Mermaid",
+        "ja": "Mermaid ファイルプレビュー",
+        "pt": "Visualização de arquivos Mermaid",
+        "ru": "Предпросмотр файлов Mermaid",
+        "zh": "Mermaid 文件预览"
+      },
+      "description": {
+        "de": "Zeigt eigenständige .mmd- und .mermaid-Dateien in der rechten Seitenleiste als interaktive, themenangepasste SVG-Diagramme an.",
+        "en": "Previews standalone .mmd and .mermaid files in the right sidebar as interactive theme-aware SVG diagrams.",
+        "es": "Previsualiza archivos .mmd y .mermaid independientes en la barra lateral derecha como diagramas SVG interactivos adaptados al tema.",
+        "fr": "Prévisualise les fichiers .mmd et .mermaid autonomes dans la barre latérale droite en diagrammes SVG interactifs adaptés au thème.",
+        "ja": "右サイドバーで単体の .mmd および .mermaid ファイルをテーマ連動のインタラクティブ SVG 図としてプレビューします。",
+        "pt": "Visualiza arquivos .mmd e .mermaid independentes na barra lateral direita como diagramas SVG interativos adaptados ao tema.",
+        "ru": "Отображает отдельные файлы .mmd и .mermaid в правой боковой панели как интерактивные SVG-диаграммы в теме интерфейса.",
+        "zh": "在右侧栏把 .mmd 和 .mermaid 文件显示为随主题变化的 SVG 图表。"
+      },
+      "options": [
+        {
+          "id": "on",
+          "label": {
+            "de": "Ein",
+            "en": "On",
+            "es": "Activado",
+            "fr": "Activé",
+            "ja": "オン",
+            "pt": "Ativado",
+            "ru": "Вкл.",
+            "zh": "开启"
+          },
+          "target": {
+            "enabled": true
+          },
+          "requires": [
+            {
+              "item": "@miorin/dsh-mermaid-render#enabled",
+              "option": "on"
+            }
+          ]
+        },
+        {
+          "id": "off",
+          "label": {
+            "de": "Aus",
+            "en": "Off",
+            "es": "Desactivado",
+            "fr": "Désactivé",
+            "ja": "オフ",
+            "pt": "Desativado",
+            "ru": "Выкл.",
+            "zh": "关闭"
+          },
+          "target": {
+            "enabled": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "markdown",
+      "row": "./markdown",
+      "control": "switch",
+      "group": "@miorin/dsh-atlas-profile#workspace",
+      "surface": [
+        "right"
+      ],
+      "title": {
+        "de": "Mermaid in Markdown-Vorschau",
+        "en": "Mermaid in Markdown preview",
+        "es": "Mermaid en vista previa Markdown",
+        "fr": "Mermaid dans l’aperçu Markdown",
+        "ja": "Markdown プレビュー内 Mermaid 描画",
+        "pt": "Mermaid na prévia Markdown",
+        "ru": "Mermaid в предпросмотре Markdown",
+        "zh": "Markdown 预览 Mermaid 渲染"
+      },
+      "description": {
+        "de": "Optionaler Viewer in der rechten Seitenleiste für .md- und .markdown-Dateien, der eingebettete mermaid- und mmd-Codeblöcke als interaktive SVG-Diagramme rendert.",
+        "en": "Optional right-sidebar viewer for .md and .markdown files that renders embedded mermaid and mmd code blocks as interactive SVG diagrams.",
+        "es": "Visor opcional en la barra lateral derecha para archivos .md y .markdown que renderiza los bloques mermaid y mmd como diagramas SVG interactivos.",
+        "fr": "Visionneuse optionnelle dans la barre latérale droite pour les fichiers .md et .markdown rendant les blocs mermaid et mmd en diagrammes SVG interactifs.",
+        "ja": "右サイドバーで .md・.markdown ファイル内の mermaid および mmd コードブロックをインタラクティブ SVG 図として描画する任意のビューアーです。",
+        "pt": "Visualizador opcional na barra lateral direita para arquivos .md e .markdown que renderiza blocos mermaid e mmd como diagramas SVG interativos.",
+        "ru": "Опциональный просмотрщик файлов .md и .markdown в правой панели, отображающий блоки mermaid и mmd как интерактивные SVG-диаграммы.",
+        "zh": "在右侧栏预览 .md 和 .markdown 文件，并画出其中的 Mermaid 图表。"
+      },
+      "options": [
+        {
+          "id": "on",
+          "label": {
+            "de": "Ein",
+            "en": "On",
+            "es": "Activado",
+            "fr": "Activé",
+            "ja": "オン",
+            "pt": "Ativado",
+            "ru": "Вкл.",
+            "zh": "开启"
+          },
+          "target": {
+            "enabled": true
+          },
+          "requires": [
+            {
+              "item": "@miorin/dsh-mermaid-render#enabled",
+              "option": "on"
+            }
+          ]
+        },
+        {
+          "id": "off",
+          "label": {
+            "de": "Aus",
+            "en": "Off",
+            "es": "Desactivado",
+            "fr": "Désactivé",
+            "ja": "オフ",
+            "pt": "Desativado",
+            "ru": "Выкл.",
+            "zh": "关闭"
+          },
+          "target": {
+            "enabled": false
+          }
+        }
+      ]
     }
   ]
 }
