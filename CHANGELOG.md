@@ -2,6 +2,12 @@
 
 All notable changes to `@miorin/dsh-mermaid-render` are documented in this file.
 
+## 0.1.3 — 2026-12-29
+
+- Expose per-row switches in atlas settings.
+- Mount styles via shared mountPluginStyle.
+- Adopt declarative plugin build template.
+
 ## 0.1.2 — 2026-12-28
 
 - Keep the expanded diagram at its intended width when the host applies its default dialog styles.
