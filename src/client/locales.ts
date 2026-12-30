@@ -22,6 +22,7 @@ export interface MermaidLabels {
   readonly renderFailed: string
   readonly details: string
   readonly emptyFile: string
+  readonly readFailed: string
   readonly invalidUtf8: string
   readonly copy: string
   readonly codeTitle: string
@@ -51,6 +52,7 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     renderFailed: 'Could not render Mermaid diagram',
     details: 'Details',
     emptyFile: 'Empty Mermaid file',
+    readFailed: 'Could not read file',
     invalidUtf8: 'Could not decode file as UTF-8',
     copy: 'Copy',
     codeTitle: 'Code',
@@ -76,6 +78,7 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     renderFailed: '无法渲染 Mermaid 图表',
     details: '详情',
     emptyFile: '空的 Mermaid 文件',
+    readFailed: '无法读取文件',
     invalidUtf8: '无法按 UTF-8 解码此文件',
     copy: '复制',
     codeTitle: '代码',
@@ -101,6 +104,7 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     renderFailed: 'Mermaid 図を描画できませんでした',
     details: '詳細',
     emptyFile: '空の Mermaid ファイルです',
+    readFailed: 'ファイルを読み込めませんでした',
     invalidUtf8: 'ファイルを UTF-8 としてデコードできませんでした',
     copy: 'コピー',
     codeTitle: 'コード',
@@ -126,6 +130,7 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     renderFailed: 'Mermaid-Diagramm konnte nicht gerendert werden',
     details: 'Details',
     emptyFile: 'Leere Mermaid-Datei',
+    readFailed: 'Datei konnte nicht gelesen werden',
     invalidUtf8: 'Datei konnte nicht als UTF-8 dekodiert werden',
     copy: 'Kopieren',
     codeTitle: 'Code',
@@ -151,6 +156,7 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     renderFailed: 'No se pudo renderizar el diagrama Mermaid',
     details: 'Detalles',
     emptyFile: 'Archivo Mermaid vacío',
+    readFailed: 'No se pudo leer el archivo',
     invalidUtf8: 'No se pudo decodificar el archivo como UTF-8',
     copy: 'Copiar',
     codeTitle: 'Código',
@@ -176,6 +182,7 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     renderFailed: 'Impossible de rendre le diagramme Mermaid',
     details: 'Détails',
     emptyFile: 'Fichier Mermaid vide',
+    readFailed: 'Impossible de lire le fichier',
     invalidUtf8: 'Impossible de décoder le fichier en UTF-8',
     copy: 'Copier',
     codeTitle: 'Code',
@@ -201,6 +208,7 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     renderFailed: 'Não foi possível renderizar o diagrama Mermaid',
     details: 'Detalhes',
     emptyFile: 'Arquivo Mermaid vazio',
+    readFailed: 'Não foi possível ler o arquivo',
     invalidUtf8: 'Não foi possível decodificar o arquivo como UTF-8',
     copy: 'Copiar',
     codeTitle: 'Código',
@@ -226,6 +234,7 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     renderFailed: 'Не удалось отрисовать диаграмму Mermaid',
     details: 'Подробнее',
     emptyFile: 'Пустой файл Mermaid',
+    readFailed: 'Не удалось прочитать файл',
     invalidUtf8: 'Не удалось декодировать файл как UTF-8',
     copy: 'Копировать',
     codeTitle: 'Код',

@@ -1,37 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import React from 'react'
 import {
   assertEightLocaleParity,
   createTestContext,
   createTestPrimitives,
+  installDomEnvironment,
   loadClientBundle,
 } from '@miorin/dsh-plugin-test-kit'
 
 const clientUrl = new URL('../client.js', import.meta.url)
-
-/** Stateless VDOM stand-ins for pure render-output inspection without hook state/effect scheduling. */
-const react = {
-  createElement: (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]) => ({
-    type,
-    props: props ?? {},
-    children: children.flat(),
-  }),
-  useCallback: <T,>(fn: T) => fn,
-  useEffect: () => {},
-  useMemo: <T,>(fn: () => T) => fn(),
-  useRef: <T,>(current: T) => ({ current }),
-  useState: <T,>(initial: T | (() => T)) => [typeof initial === 'function' ? (initial as () => T)() : initial, () => {}],
-  useSyncExternalStore: (subscribe: (fn: () => void) => () => void, getSnapshot: () => unknown) => {
-    const off = subscribe(() => {})
-    off()
-    return getSnapshot()
-  },
-}
-const jsx = (type: unknown, props: Record<string, unknown>) => react.createElement(type, props)
-const jsxRuntime = { jsx, jsxs: jsx, Fragment: 'fragment' }
-const primitives = createTestPrimitives(react, {
-  writeClipboard: async () => {},
-})
 
 interface MermaidClientPlugin {
   inject: string[]
@@ -64,11 +42,9 @@ interface MermaidClientPlugin {
   }
 }
 
-function loadMermaidBundle() {
+function loadMermaidBundle(primitives = createTestPrimitives(React)) {
   return loadClientBundle<MermaidClientPlugin>(clientUrl, {
     expectedId: '@miorin/dsh-mermaid-render',
-    react,
-    jsxRuntime,
     primitives,
   })
 }
@@ -216,7 +192,20 @@ test('theme helpers recursively expand CSS variables, inline them onto SVG, and 
 })
 
 test('registers service, hot-toggles chat, file, and markdown scenes on plugin-manager/changed, and cleans up completely', async () => {
-  const loaded = loadMermaidBundle()
+  const dom = installDomEnvironment({ fromUrl: import.meta.url, url: 'http://localhost:8080/' })
+  // Use Pele's non-canvas text measurement in jsdom.
+  dom.window.HTMLCanvasElement.prototype.getContext = () => null
+  let source: string | undefined
+  let delegate: {
+    renderCode(fence: unknown): React.ReactElement<Record<string, unknown>>
+    children: React.ReactElement<{ text: string; streaming: boolean; pathImages: { resolve(p: string): string | undefined } }>
+  }
+  const primitives = createTestPrimitives(React, {
+    useClipboardCopy(code: string) { source = code; return { copied: false, onCopy() {} } },
+    MarkdownDelegateProvider(props: typeof delegate) { delegate = props; return null },
+  })
+  const loaded = loadMermaidBundle(primitives)
+  const roots = loaded.createRootManager()
   const documentPreviews = new Map<string, {
     id: string
     extensions: readonly string[]
@@ -224,12 +213,9 @@ test('registers service, hot-toggles chat, file, and markdown scenes on plugin-m
     loading: string
     wrap: boolean
   }>()
-  const styles: Array<{ dataset: Record<string, string>; textContent: string; removed: boolean; remove: () => void }> = []
-
   let hostScenes: string[] = ['chat', 'file', 'markdown']
-  const transportGlobal = globalThis as { __DSH_TRANSPORT__?: unknown; document?: unknown }
+  const transportGlobal = globalThis as { __DSH_TRANSPORT__?: unknown }
   const prevTransport = transportGlobal.__DSH_TRANSPORT__
-  const prevDocument = transportGlobal.document
 
   transportGlobal.__DSH_TRANSPORT__ = {
     fetch: async (url: string) => {
@@ -237,19 +223,6 @@ test('registers service, hot-toggles chat, file, and markdown scenes on plugin-m
       return Response.json({ scenes: hostScenes })
     },
   }
-  transportGlobal.document = {
-    baseURI: 'http://localhost:8080/',
-    createElement: () => ({
-      dataset: {} as Record<string, string>,
-      textContent: '',
-      removed: false,
-      remove() { this.removed = true },
-    }),
-    head: {
-      appendChild: (el: (typeof styles)[number]) => { styles.push(el) },
-    },
-  }
-
   const previewRegistry = {
     register(def: { id: string; extensions: readonly string[]; title: () => string; loading: string; wrap: boolean }) {
       documentPreviews.set(def.id, def)
@@ -285,6 +258,7 @@ test('registers service, hot-toggles chat, file, and markdown scenes on plugin-m
     assert.deepEqual(loaded.requiredAsyncModules, [], 'Pele chunk is NOT loaded during boot')
     assert.deepEqual(loaded.loadedChunks, [], 'Pele chunk is NOT loaded during boot')
     assert.ok(ctx.get('dshMermaidRender'), 'client service is provided')
+    const styles = document.head.querySelectorAll('style')
     assert.equal(styles.length, 1)
     assertEightLocaleParity(ctx.locale.getNamespace('dsh-mermaid-render'))
     assert.ok(findSlot('conversation.chat.markdown.fence', 'mermaid'))
@@ -302,41 +276,30 @@ test('registers service, hot-toggles chat, file, and markdown scenes on plugin-m
     assert.ok(fileSlot, 'file viewer body slot is registered')
     assert.equal(fileSlot.options.locale, 'dsh-mermaid-render')
 
-    // Valid UTF-8 file renders DiagramCard in document variant inside .dsh-mmd-doc.
-    const encoder = new TextEncoder()
-    const renderBody = (el: unknown) => {
-      const node = el as { type: (props: Record<string, unknown>) => unknown; props: Record<string, unknown> }
-      return typeof node.type === 'function' ? node.type(node.props) : node
-    }
-    const validFileOut = renderBody(fileSlot.component({
-      resourceAddress: 'dsh-resource://file/s1/docs/arch.mmd',
-      content: { kind: 'bytes', data: encoder.encode('flowchart TD\n  A --> B') },
-    })) as { type: string; props: { className: string; children: { props: { code: string; variant: string } } } }
-    assert.equal(validFileOut.type, 'div')
-    assert.equal(validFileOut.props.className, 'dsh-mmd-doc')
-    assert.equal(validFileOut.props.children.props.code, 'flowchart TD\n  A --> B')
-    assert.equal(validFileOut.props.children.props.variant, 'document')
+    const preview = (slot: typeof fileSlot, data?: Blob) => React.createElement(slot.component, {
+      resourceAddress: 'dsh-resource://file/s1/docs/design',
+      content: data ? { kind: 'bytes', data } : { kind: 'text' },
+      useResource: () => ({ value: { absolutePath: '/repo/docs/design.md' } }),
+      t: ctx.locale.bind('dsh-mermaid-render'),
+    })
+    const file = await roots.mountAsync(preview(fileSlot, new Blob(['flowchart TD\n  A --> B'])))
+    assert.ok(file.container.querySelector('.dsh-mmd-doc [data-variant="document"]'))
+    assert.equal(source, 'flowchart TD\n  A --> B')
 
-    // Empty and invalid UTF-8 files render calm status/alert messages instead of crashing.
-    const emptyOut = renderBody(fileSlot.component({
-      resourceAddress: 'dsh-resource://file/s1/empty.mmd',
-      content: { kind: 'bytes', data: encoder.encode('  \n\t ') },
-    })) as { props: { children: { props: { role: string; children: string } } } }
-    assert.equal(emptyOut.props.children.props.role, 'status')
-    assert.equal(emptyOut.props.children.props.children, 'Empty Mermaid file')
-
-    const badUtf8Out = fileSlot.component({
-      resourceAddress: 'dsh-resource://file/s1/bad.mmd',
-      content: { kind: 'bytes', data: new Uint8Array([0xff, 0xfe, 0x00]) },
-    }) as { props: { children: { props: { role: string; children: string } } } }
-    assert.equal(badUtf8Out.props.children.props.role, 'alert')
-    assert.equal(badUtf8Out.props.children.props.children, 'Could not decode file as UTF-8')
-
-    // Non-bytes content returns null cleanly.
-    assert.equal(fileSlot.component({
-      resourceAddress: 'dsh-resource://file/s1/arch.mmd',
-      content: { kind: 'text' },
-    }), null)
+    // A late read must neither leave stale content visible nor replace a more recent revision.
+    const slow = Promise.withResolvers<ArrayBuffer>()
+    file.rerender(preview(fileSlot, Object.assign(new Blob(), { arrayBuffer: () => slow.promise })))
+    assert.ok(!file.container.firstChild)
+    const displayFile = (data: Blob) => roots.act(async () => { file.root.render(preview(fileSlot, data)) })
+    await displayFile(new Blob(['  \n\t ']))
+    await roots.act(async () => slow.resolve(new TextEncoder().encode('old').buffer))
+    assert.equal(file.container.querySelector('[role="status"]')?.textContent, 'Empty Mermaid file')
+    await displayFile(new Blob([new Uint8Array([0xff, 0xfe])]))
+    assert.equal(file.container.querySelector('[role="alert"]')?.textContent, 'Could not decode file as UTF-8')
+    await displayFile(Object.assign(new Blob(), { arrayBuffer: async () => { throw new Error('unreadable') } }))
+    assert.equal(file.container.querySelector('[role="alert"]')?.textContent, 'Could not read file')
+    file.rerender(preview(fileSlot))
+    assert.ok(!file.container.firstChild)
 
     // Markdown scene registers parallel viewer metadata and delegates fences via MarkdownDelegateProvider.
     const mdDef = documentPreviews.get('@miorin/dsh-mermaid-render/markdown')
@@ -350,46 +313,13 @@ test('registers service, hot-toggles chat, file, and markdown scenes on plugin-m
     assert.ok(mdSlot, 'markdown viewer body slot is registered')
     assert.equal(mdSlot.options.locale, 'dsh-mermaid-render')
 
-    const mdOut = renderBody(mdSlot.component({
-      resourceAddress: 'dsh-resource://file/s1/docs/design.md',
-      content: { kind: 'bytes', data: encoder.encode('---\ntitle: Design\n---\n# Hi\n```mermaid\nflowchart LR\n  A --> B\n```') },
-      useResource: () => ({ value: { absolutePath: '/repo/docs/design.md' } }),
-    })) as {
-      type: string
-      props: {
-        className: string
-        'data-document-markdown': string
-        children: [
-          { props: { className: string; children: { props: { children: string } } } },
-          {
-            type: unknown
-            props: {
-              renderCode: (fence: { lang: string; code: string; streaming: boolean; meta?: string }) => {
-                type: unknown
-                props: Record<string, unknown>
-              }
-              children: {
-                type: unknown
-                props: { text: string; streaming: boolean; pathImages: { resolve: (p: string) => string | undefined } }
-              }
-            }
-          },
-        ]
-      }
-    }
-    assert.equal(mdOut.type, 'div')
-    assert.equal(mdOut.props.className, 'dsh-mmd-md-doc')
-    assert.equal(mdOut.props['data-document-markdown'], 'true')
-    assert.equal(mdOut.props.children[0].props.className, 'dsh-mmd-md-frontmatter')
-    assert.equal(mdOut.props.children[0].props.children.props.children, 'title: Design')
-
-    const delegateEl = mdOut.props.children[1]
-    assert.equal(delegateEl.type, primitives.MarkdownDelegateProvider)
-    assert.equal(delegateEl.props.children.type, primitives.MarkdownText)
-    assert.equal(delegateEl.props.children.props.streaming, false)
-    assert.equal(delegateEl.props.children.props.text, '# Hi\n```mermaid\nflowchart LR\n  A --> B\n```')
+    const md = await roots.mountAsync(preview(mdSlot, new Blob(['---\ntitle: Design\n---\n# Hi\n```mermaid\nflowchart LR\n  A --> B\n```'])))
+    assert.equal(md.container.querySelector('[data-document-markdown="true"] .dsh-mmd-md-frontmatter pre')?.textContent, 'title: Design')
+    assert.equal(delegate.children.type, primitives.MarkdownText)
+    assert.equal(delegate.children.props.streaming, false)
+    assert.equal(delegate.children.props.text, '# Hi\n```mermaid\nflowchart LR\n  A --> B\n```')
     assert.equal(
-      delegateEl.props.children.props.pathImages.resolve('./fig.png'),
+      delegate.children.props.pathImages.resolve('./fig.png'),
       'http://localhost:8080/api/file?path=%2Frepo%2Fdocs%2F.%2Ffig.png',
     )
 
@@ -398,7 +328,7 @@ test('registers service, hot-toggles chat, file, and markdown scenes on plugin-m
       DiagramCard: unknown
       render: (code: string) => Promise<{ svg: string }>
     }
-    const mmdFence = delegateEl.props.renderCode({
+    const mmdFence = delegate.renderCode({
       lang: 'mermaid',
       code: 'flowchart LR\n  A --> B',
       streaming: false,
@@ -409,32 +339,28 @@ test('registers service, hot-toggles chat, file, and markdown scenes on plugin-m
     assert.equal(mmdFence.props.meta, 'title="Flow"')
     assert.equal((mmdFence.props.fallback as { type: unknown }).type, primitives.FenceCodeBlock)
 
-    const mathFence = delegateEl.props.renderCode({ lang: 'math', code: 'E = mc^2', streaming: false })
+    const mathFence = delegate.renderCode({ lang: 'math', code: 'E = mc^2', streaming: false })
     assert.equal(mathFence.type, primitives.FenceMathBlock)
 
-    const tsFence = delegateEl.props.renderCode({ lang: 'ts', code: 'const x = 1', streaming: false })
+    const tsFence = delegate.renderCode({ lang: 'ts', code: 'const x = 1', streaming: false })
     assert.equal(tsFence.type, primitives.FenceCodeBlock)
     assert.equal(tsFence.props.lang, 'ts')
 
-    // Invalid UTF-8 and non-bytes inputs are handled gracefully by the markdown viewer.
-    const badMdOut = mdSlot.component({
-      resourceAddress: 'dsh-resource://file/s1/bad.md',
-      content: { kind: 'bytes', data: new Uint8Array([0xff, 0xfe]) },
-    }) as { props: { children: { props: { role: string; children: string } } } }
-    assert.equal(badMdOut.props.children.props.role, 'alert')
-    assert.equal(badMdOut.props.children.props.children, 'Could not decode file as UTF-8')
-    assert.equal(mdSlot.component({ resourceAddress: 'dsh-resource://file/s1/a.md', content: { kind: 'text' } }), null)
+    const pending = Promise.withResolvers<ArrayBuffer>()
+    md.rerender(preview(mdSlot, Object.assign(new Blob(), { arrayBuffer: () => pending.promise })))
+    md.unmount()
+    await roots.act(async () => pending.reject(new Error('unmounted')))
 
     // While streaming, the chat fence layer passes straight through to native children.
     const layer = findSlot('conversation.chat.markdown.fence', 'mermaid')!.component
-    const fallbackChild = { type: 'native-code-block' }
-    const streamingOut = layer({
+    const streamingOut = roots.mount(React.createElement(layer, {
       lang: 'mermaid',
       code: 'flowchart LR\n  A -->',
       streaming: true,
-      children: fallbackChild,
-    }) as { type: (p: Record<string, unknown>) => unknown; props: Record<string, unknown> }
-    assert.equal(streamingOut.type(streamingOut.props), fallbackChild)
+      children: 'native-code-block',
+    }))
+    assert.equal(streamingOut.container.textContent, 'native-code-block')
+    roots.unmountAll()
 
     // Calling the service triggers lazy chunk load via require.async('./client.pele.js').
     const rendered = await svc.render('flowchart LR\n  A --> B')
@@ -479,9 +405,10 @@ test('registers service, hot-toggles chat, file, and markdown scenes on plugin-m
     ctx.disposeSync()
     ctx.assertClean()
     assert.equal(documentPreviews.size, 0)
-    assert.equal(styles[0].removed, true)
+    assert.equal(styles[0].isConnected, false)
   } finally {
+    roots.unmountAll()
     transportGlobal.__DSH_TRANSPORT__ = prevTransport
-    transportGlobal.document = prevDocument
+    dom.restore()
   }
 })

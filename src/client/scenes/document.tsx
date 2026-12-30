@@ -3,29 +3,19 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import { useMemo, type ComponentType, type ReactNode } from 'react'
+import type {} from '@deepseek-ai/dsh-api-workspace-files/client'
+import type {} from '@deepseek-ai/dsh-client-resources/client'
+import type { DocumentPreviewDefinition, DocumentPreviewProps } from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { LOCALE_NS, type MermaidLabelKey } from '../locales.js'
 
 const DOCUMENT_SLOT = 'sidebar.right.tab.document'
 
-export interface DocumentPreviewDefinitionLike {
-  readonly id: string
-  readonly extensions: readonly string[]
-  readonly title: () => string
-  readonly loading: 'bytes-complete'
-  readonly wrap: boolean
-}
-
-interface DocumentPreviewRegistryLike {
-  register(definition: DocumentPreviewDefinitionLike): () => void
-}
-
-interface DocumentBodyProps {
-  readonly resourceAddress: string
-  readonly content: { readonly kind: 'bytes'; readonly data: Uint8Array } | { readonly kind: string }
-  readonly useResource?: (address: string) => { readonly value?: { readonly absolutePath?: string } | undefined }
-  readonly t?: (key: MermaidLabelKey) => string
-}
+type DocumentBodyProps = DocumentPreviewProps & PropsLocale<typeof LOCALE_NS>
+type DecodedFile =
+  | { readonly blob: Blob; readonly text: string }
+  | { readonly blob: Blob; readonly error: 'invalidUtf8' | 'readFailed' }
 
 export interface DecodedDocumentProps {
   readonly text: string
@@ -45,38 +35,42 @@ export function decodeUtf8Bytes(data: Uint8Array | ArrayBuffer): string | null {
 /** Optionally register a right-sidebar `bytes-complete` document viewer with shared UTF-8 error handling. */
 export function mountDocumentViewer(
   ctx: Context,
-  definition: DocumentPreviewDefinitionLike,
+  definition: DocumentPreviewDefinition & { readonly loading: 'bytes-complete' },
   Content: ComponentType<DecodedDocumentProps>,
 ): () => void {
-  const fallbackT = ctx.locale.bind(LOCALE_NS)
-
   const Body = ({ resourceAddress, content, useResource, t }: DocumentBodyProps): ReactNode => {
-    const translate = t ?? fallbackT
-    const absolutePath = useResource?.(resourceAddress).value?.absolutePath
-    const bytes = content.kind === 'bytes' && 'data' in content ? content.data : undefined
-    const decoded = useMemo(
-      () => (bytes === undefined ? undefined : decodeUtf8Bytes(bytes)),
-      [bytes],
-    )
-    if (decoded === undefined) return null
-    if (decoded === null) {
+    const absolutePath = useResource<'file'>(resourceAddress).value?.absolutePath
+    const blob = content.kind === 'bytes' ? content.data : undefined
+    const [decoded, setDecoded] = useState<DecodedFile>()
+    useEffect(() => {
+      if (!blob) return
+      let active = true
+      void blob.arrayBuffer().then(buffer => {
+        if (!active) return
+        const text = decodeUtf8Bytes(buffer)
+        setDecoded(text === null ? { blob, error: 'invalidUtf8' } : { blob, text })
+      }, () => {
+        if (active) setDecoded({ blob, error: 'readFailed' })
+      })
+      return () => { active = false }
+    }, [blob])
+    if (!decoded || decoded.blob !== blob) return null
+    if ('error' in decoded) {
       return (
         <div className="dsh-mmd-doc">
-          <p className="dsh-mmd-doc-status" role="alert">{translate('invalidUtf8')}</p>
+          <p className="dsh-mmd-doc-status" role="alert">{t(decoded.error)}</p>
         </div>
       )
     }
-    return <Content key={resourceAddress} text={decoded} absolutePath={absolutePath} t={translate} />
+    return <Content key={resourceAddress} text={decoded.text} absolutePath={absolutePath} t={t} />
   }
 
-  const fiber = ctx.inject(['documentPreviews' as never], (scope) => {
-    const previews = scope.get('documentPreviews' as never) as DocumentPreviewRegistryLike | undefined
-    if (!previews || typeof previews.register !== 'function') return
-    scope.effect(() => previews.register(definition), `${definition.id}: metadata`)
-    scope.effect(() => scope.slots.inject(DOCUMENT_SLOT as never, () =>
+  const fiber = ctx.inject(['documentPreviews'], (scope) => {
+    scope.effect(() => scope.documentPreviews.register(definition), `${definition.id}: metadata`)
+    scope.effect(() => scope.slots.inject(DOCUMENT_SLOT, () =>
       scope.slots.register(
-        { name: DOCUMENT_SLOT, key: definition.id, locale: LOCALE_NS } as never,
-        Body as never,
+        { name: DOCUMENT_SLOT, key: definition.id, locale: LOCALE_NS },
+        Body,
       ),
     ), `${definition.id}: body`)
   })

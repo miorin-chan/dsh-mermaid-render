@@ -43,7 +43,9 @@
 
 两类文档预览共用 `document.tsx` 中的 `decodeUtf8Bytes` 与 `mountDocumentViewer`，
 通过 `ctx.inject(['documentPreviews'], ...)` 可选接入 `dsh-client-ui-sidebar-documentpreview`，
-不把文档预览包设为根包的硬依赖：
+文档预览包只提供编译期类型。
+查看器异步读取 `Blob` 并严格解码 UTF-8，分别提示读取失败与编码错误。
+刷新时只显示与当前 `Blob` 对应的结果，组件卸载或切换文件后丢弃旧读取结果。
 
 - **独立文件预览（`file.tsx`）**：注册 `id: '@miorin/dsh-mermaid-render/file'`、`extensions: ['mmd', 'mermaid']`、
   `loading: 'bytes-complete'`、`wrap: false`（`extension` 默认优先级高于 `builtin`，
