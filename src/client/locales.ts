@@ -14,6 +14,7 @@ export interface MermaidLabels {
   readonly exportMenu: string
   readonly copyPng: string
   readonly copySvg: string
+  readonly pngDownloadStarted: string
   readonly exportFailed: string
   readonly zoomIn: string
   readonly zoomOut: string
@@ -44,6 +45,7 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     exportMenu: 'Export diagram',
     copyPng: 'Copy PNG image',
     copySvg: 'Copy SVG markup',
+    pngDownloadStarted: 'Could not copy. PNG download started.',
     exportFailed: 'Export failed',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
@@ -70,6 +72,7 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     exportMenu: '导出图表',
     copyPng: '复制 PNG 图片',
     copySvg: '复制 SVG 代码',
+    pngDownloadStarted: '未能复制，已发起 PNG 下载',
     exportFailed: '导出失败',
     zoomIn: '放大',
     zoomOut: '缩小',
@@ -96,6 +99,7 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     exportMenu: '図をエクスポート',
     copyPng: 'PNG 画像をコピー',
     copySvg: 'SVG コードをコピー',
+    pngDownloadStarted: 'コピーできませんでした。PNG のダウンロードを開始しました。',
     exportFailed: 'エクスポートに失敗しました',
     zoomIn: '拡大',
     zoomOut: '縮小',
@@ -122,6 +126,7 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     exportMenu: 'Diagramm exportieren',
     copyPng: 'PNG-Bild kopieren',
     copySvg: 'SVG-Code kopieren',
+    pngDownloadStarted: 'Kopieren fehlgeschlagen. PNG-Download gestartet.',
     exportFailed: 'Export fehlgeschlagen',
     zoomIn: 'Vergrößern',
     zoomOut: 'Verkleinern',
@@ -148,6 +153,7 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     exportMenu: 'Exportar diagrama',
     copyPng: 'Copiar imagen PNG',
     copySvg: 'Copiar código SVG',
+    pngDownloadStarted: 'No se pudo copiar. Se inició la descarga del PNG.',
     exportFailed: 'Error al exportar',
     zoomIn: 'Acercar',
     zoomOut: 'Alejar',
@@ -174,6 +180,7 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     exportMenu: 'Exporter le diagramme',
     copyPng: 'Copier l’image PNG',
     copySvg: 'Copier le code SVG',
+    pngDownloadStarted: 'Échec de la copie. Téléchargement du PNG lancé.',
     exportFailed: 'Échec de l’export',
     zoomIn: 'Zoom avant',
     zoomOut: 'Zoom arrière',
@@ -200,6 +207,7 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     exportMenu: 'Exportar diagrama',
     copyPng: 'Copiar imagem PNG',
     copySvg: 'Copiar código SVG',
+    pngDownloadStarted: 'Não foi possível copiar. Download do PNG iniciado.',
     exportFailed: 'Falha ao exportar',
     zoomIn: 'Aumentar zoom',
     zoomOut: 'Diminuir zoom',
@@ -226,6 +234,7 @@ export const LABELS: Record<'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru
     exportMenu: 'Экспорт диаграммы',
     copyPng: 'Копировать PNG',
     copySvg: 'Копировать SVG',
+    pngDownloadStarted: 'Не удалось скопировать. Началась загрузка PNG.',
     exportFailed: 'Ошибка экспорта',
     zoomIn: 'Увеличить',
     zoomOut: 'Уменьшить',

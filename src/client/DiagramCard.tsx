@@ -19,6 +19,7 @@ import {
   IconWarningOutlineRegular,
   Menu,
   Modal,
+  Toast,
   Tooltip,
   useClipboardCopy,
   writeClipboard,
@@ -43,26 +44,29 @@ export interface LocaleBinding {
   readonly getSnapshot: () => unknown
 }
 
-function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
+type ExportOutcome = 'copied' | 'pngDownloadStarted' | 'exportFailed'
 
-async function copyPngOrDownload(blob: Blob): Promise<void> {
-  const ClipboardItemCtor = (globalThis as { ClipboardItem?: typeof ClipboardItem }).ClipboardItem
-  if (typeof navigator !== 'undefined' && typeof navigator.clipboard?.write === 'function' && ClipboardItemCtor) {
-    try {
-      await navigator.clipboard.write([new ClipboardItemCtor({ 'image/png': blob })])
-      return
-    } catch {
-      // Fall back to direct file download when clipboard image write is unavailable or denied.
+async function copyPngOrDownload(blob: Blob): Promise<'copied' | 'pngDownloadStarted'> {
+  try {
+    const clipboard = navigator.clipboard
+    if (typeof clipboard?.write === 'function' && typeof ClipboardItem === 'function') {
+      await clipboard.write([new ClipboardItem({ 'image/png': blob })])
+      return 'copied'
     }
+  } catch {
+    // Accessing the clipboard itself can be denied before write() is called.
   }
-  downloadBlob(blob, 'diagram.png')
+
+  const url = URL.createObjectURL(blob)
+  try {
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'diagram.png'
+    link.click()
+    return 'pngDownloadStarted'
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
 }
 
 /** Shared Pele mount lifecycle used by both the inline stage and the fullscreen modal. */
@@ -243,22 +247,11 @@ export function createDiagramCard(service: MermaidRenderService, locale: LocaleB
     const [errorExpanded, setErrorExpanded] = useState(false)
     const [fullscreen, setFullscreen] = useState(false)
     const [exportOpen, setExportOpen] = useState(false)
-    const [statusNote, setStatusNote] = useState<string | null>(null)
+    const [statusNote, setStatusNote] = useState<{ id: number; outcome: ExportOutcome } | null>(null)
 
     const rootRef = useRef<HTMLDivElement | null>(null)
     const stageRef = useRef<HTMLDivElement | null>(null)
-    const noteTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
     const { copied, onCopy } = useClipboardCopy(code)
-
-    const flashNote = useCallback((text: string) => {
-      setStatusNote(text)
-      if (noteTimerRef.current !== undefined) clearTimeout(noteTimerRef.current)
-      noteTimerRef.current = setTimeout(() => { setStatusNote(null) }, 1800)
-    }, [])
-
-    useEffect(() => () => {
-      if (noteTimerRef.current !== undefined) clearTimeout(noteTimerRef.current)
-    }, [])
 
     // Gate lazy chunk download on viewport proximity once settled.
     useEffect(() => {
@@ -304,16 +297,22 @@ export function createDiagramCard(service: MermaidRenderService, locale: LocaleB
       },
     )
 
-    const handleExport = useCallback((format: 'png' | 'svg', handle: MermaidMountedHandle | null, host: Element | null) => {
+    const handleExport = useCallback(async (format: 'png' | 'svg', handle: MermaidMountedHandle | null, host: Element | null) => {
       const source = handle?.result?.svg ?? code
       const target = host ?? rootRef.current
-      const run = format === 'png'
-        ? service.exportPng(source, target).then(copyPngOrDownload)
-        : service.exportSvg(source, target).then(async (svg) => {
-            if (!(await writeClipboard(svg))) throw new Error('Clipboard write refused')
-          })
-      void run.then(() => flashNote(t('copied')), () => flashNote(t('exportFailed')))
-    }, [code, flashNote, t])
+      let outcome: ExportOutcome
+      try {
+        if (format === 'png') {
+          outcome = await copyPngOrDownload(await service.exportPng(source, target))
+        } else {
+          const svg = await service.exportSvg(source, target)
+          outcome = await writeClipboard(svg) ? 'copied' : 'exportFailed'
+        }
+      } catch {
+        outcome = 'exportFailed'
+      }
+      setStatusNote(previous => ({ id: (previous?.id ?? 0) + 1, outcome }))
+    }, [code])
 
     const exportItems = useMemo<readonly MenuItem[]>(() => [
       { id: 'png', label: t('copyPng') },
@@ -346,7 +345,6 @@ export function createDiagramCard(service: MermaidRenderService, locale: LocaleB
               {title !== undefined && <span className="dsh-mmd-title" title={title}>{title}</span>}
             </div>
             <div className="dsh-mmd-actions">
-              {statusNote !== null && <span className="dsh-mmd-status" role="status">{statusNote}</span>}
               {status !== 'error' && (
                 <ActionButton
                   label={showingSource ? t('showDiagram') : t('showSource')}
@@ -430,6 +428,15 @@ export function createDiagramCard(service: MermaidRenderService, locale: LocaleB
               </pre>
             )}
           </div>
+        )}
+
+        {statusNote !== null && (
+          <Toast
+            key={statusNote.id}
+            text={t(statusNote.outcome)}
+            tone={statusNote.outcome === 'copied' ? 'success' : undefined}
+            onDone={() => setStatusNote(null)}
+          />
         )}
 
         {fullscreen && (

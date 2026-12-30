@@ -71,13 +71,6 @@ export const MERMAID_STYLES = `
   flex: none;
 }
 
-.dsh-mmd-status {
-  margin-right: 4px;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 11px;
-  white-space: nowrap;
-}
-
 .dsh-mmd-action,
 .dsh-mmd-error-toggle,
 .dsh-mmd-pill-btn {

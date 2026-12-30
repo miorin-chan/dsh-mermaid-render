@@ -8,6 +8,7 @@ import {
   installDomEnvironment,
   loadClientBundle,
 } from '@miorin/dsh-plugin-test-kit'
+import type { MermaidRenderService } from '../src/client/types.js'
 
 const clientUrl = new URL('../client.js', import.meta.url)
 
@@ -190,6 +191,86 @@ test('theme helpers recursively expand CSS variables, inline them onto SVG, and 
     globalWithCs.getComputedStyle = prevGetComputedStyle
   }
 })
+
+const pngFallback = 'Could not copy. PNG download started.'
+for (const [scenario, expected, downloads] of [
+  ['copy PNG', 'Copied', 0],
+  ['write rejected', pngFallback, 1],
+  ['no clipboard', pngFallback, 1],
+  ['clipboard access denied', pngFallback, 1],
+  ['PNG generation failed', 'Export failed', 0],
+  ['download failed', 'Export failed', 1],
+  ['copy SVG', 'Copied', 0],
+  ['SVG write refused', 'Export failed', 0],
+] as const) {
+  test(`diagram export feedback - ${scenario}`, async (t) => {
+    const dom = installDomEnvironment({ fromUrl: import.meta.url })
+    const writeClipboard = t.mock.fn(async () => scenario === 'copy SVG')
+    const loaded = loadMermaidBundle(createTestPrimitives(React, { writeClipboard }))
+    const roots = loaded.createRootManager()
+    const ctx = createTestContext({ activeLocale: 'en' })
+    ctx.setService('remote', { $on: ctx.on })
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ scenes: [] }))
+    const previous = Object.getOwnPropertyDescriptor(globalThis, 'ClipboardItem')
+    t.after(() => {
+      roots.unmountAll()
+      ctx.disposeSync()
+      if (previous) Object.defineProperty(globalThis, 'ClipboardItem', previous)
+      else Reflect.deleteProperty(globalThis, 'ClipboardItem')
+      dom.restore()
+    })
+
+    loaded.plugin.apply(ctx)
+    const service = ctx.get('dshMermaidRender') as MermaidRenderService
+    const png = new Blob(['diagram'], { type: 'image/png' })
+    t.mock.method(service, 'mount', async () => ({ result: { svg: '<svg/>' }, destroy() {} }))
+    t.mock.method(service, 'exportPng', async () => {
+      if (scenario === 'PNG generation failed') throw new Error('Rasterization failed')
+      return png
+    })
+    Object.defineProperty(globalThis, 'ClipboardItem', {
+      configurable: true,
+      value: class {
+        constructor(data: Record<string, Blob>) { this.png = data['image/png'] }
+        readonly png: Blob
+      },
+    })
+    const writes: Blob[] = []
+    Object.defineProperty(navigator, 'clipboard', {
+      get() {
+        if (scenario === 'clipboard access denied') throw new Error('Blocked')
+        if (scenario === 'no clipboard' || scenario === 'download failed') return undefined
+        return {
+          async write([item]: { png: Blob }[]) {
+            writes.push(item.png)
+            if (scenario === 'write rejected') throw new Error('Denied')
+          },
+        }
+      },
+    })
+    const files: string[] = []
+    t.mock.method(dom.window.HTMLAnchorElement.prototype, 'click', function (this: HTMLAnchorElement) {
+      files.push(this.download)
+      if (scenario === 'download failed') throw new Error('Blocked')
+    })
+
+    const { container } = await roots.mountAsync(React.createElement(service.DiagramCard, { code: 'graph TD; A-->B' }))
+    const fullscreen = scenario === 'write rejected'
+    const click = async (button: HTMLElement | undefined | null) => {
+      assert.ok(button)
+      await roots.act(async () => button.click())
+    }
+    await click(container.querySelector(fullscreen ? '[aria-label="Fullscreen"]' : '[aria-label="Export diagram"]'))
+    const actions = container.querySelectorAll<HTMLButtonElement>(fullscreen ? '[role="dialog"] button' : '[role="menuitem"]')
+    const svg = scenario === 'copy SVG' || scenario === 'SVG write refused'
+    const label = svg ? 'Copy SVG markup' : 'Copy PNG image'
+    await click([...actions].find(button => button.textContent === label))
+    assert.equal(writeClipboard.mock.callCount(), svg ? 1 : 0)
+    assert.deepEqual(files, downloads ? ['diagram.png'] : [])
+    assert.deepEqual(writes, scenario === 'copy PNG' || scenario === 'write rejected' ? [png] : [])
+    assert.equal(container.querySelector('[role="status"]')?.textContent, expected)
+  })
+}
 
 test('registers service, hot-toggles chat, file, and markdown scenes on plugin-manager/changed, and cleans up completely', async () => {
   const dom = installDomEnvironment({ fromUrl: import.meta.url, url: 'http://localhost:8080/' })
