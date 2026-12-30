@@ -56,7 +56,7 @@ export function resolveMarkdownImageUrl(
   return new URL(`api/file?path=${encodeURIComponent(decoded)}`, base).href
 }
 
-export function mountMarkdownScene(ctx: Context, { DiagramCard }: MermaidRenderService): () => void {
+export function mountMarkdownScene(ctx: Pick<Context, 'inject' | 'slots'>, { DiagramCard }: MermaidRenderService): () => void {
   const MarkdownBody = ({ text, absolutePath, t }: DecodedDocumentProps): ReactNode => {
     const split = useMemo(() => splitFrontmatter(text), [text])
     const labels = useMemo<MarkdownLabels>(() => ({

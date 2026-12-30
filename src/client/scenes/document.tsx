@@ -34,7 +34,7 @@ export function decodeUtf8Bytes(data: Uint8Array | ArrayBuffer): string | null {
 
 /** Optionally register a right-sidebar `bytes-complete` document viewer with shared UTF-8 error handling. */
 export function mountDocumentViewer(
-  ctx: Context,
+  ctx: Pick<Context, 'inject' | 'slots'>,
   definition: DocumentPreviewDefinition & { readonly loading: 'bytes-complete' },
   Content: ComponentType<DecodedDocumentProps>,
 ): () => void {
@@ -65,7 +65,8 @@ export function mountDocumentViewer(
     return <Content key={resourceAddress} text={decoded.text} absolutePath={absolutePath} t={t} />
   }
 
-  const fiber = ctx.inject(['documentPreviews'], (scope) => {
+  const services = ['documentPreviews'] satisfies (keyof Context)[]
+  const fiber = ctx.inject(services, (scope: Pick<Context, (typeof services)[number] | 'effect' | 'slots'>) => {
     scope.effect(() => scope.documentPreviews.register(definition), `${definition.id}: metadata`)
     scope.effect(() => scope.slots.inject(DOCUMENT_SLOT, () =>
       scope.slots.register(

@@ -68,15 +68,17 @@ async function fetchActiveScenes(fetchImpl?: FetchLike): Promise<readonly string
   }
 }
 
-const SCENE_MOUNTERS: Readonly<Record<string, (ctx: Context, service: MermaidRenderService) => () => void>> = {
+const SCENE_MOUNTERS: Readonly<Record<string, (ctx: PluginContext, service: MermaidRenderService) => () => void>> = {
   [SCENE_CHAT]: mountChatScene,
   [SCENE_FILE]: mountFileScene,
   [SCENE_MARKDOWN]: mountMarkdownScene,
 }
 
-export const inject = ['locale', 'slots', 'remote']
+export const inject = ['locale', 'slots', 'remote'] satisfies (keyof Context)[]
 
-export function apply(ctx: Context): void {
+type PluginContext = Pick<Context, (typeof inject)[number] | 'effect' | 'inject' | 'on' | 'provide'>
+
+export function apply(ctx: PluginContext): void {
   ctx.effect(() => ctx.locale.register(LOCALE_NS, LABELS), `${PLUGIN_ID}: locale`)
   const translate = ctx.locale.bind(LOCALE_NS)
 

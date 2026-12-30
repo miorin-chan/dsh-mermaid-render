@@ -3,5 +3,8 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { activateScene, SCENE_CHAT } from './protocol.js'
 
-export const inject = ['dshMermaidRenderHost']
-export const apply = (ctx: Context): void => { activateScene(ctx, SCENE_CHAT) }
+export const inject = ['dshMermaidRenderHost'] satisfies (keyof Context)[]
+
+type PluginContext = Pick<Context, (typeof inject)[number] | 'effect'>
+
+export const apply = (ctx: PluginContext): void => { activateScene(ctx, SCENE_CHAT) }

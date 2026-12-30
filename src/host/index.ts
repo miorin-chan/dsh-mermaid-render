@@ -11,7 +11,9 @@ import type {} from '@deepseek-ai/dsh-client-connection'
 import { jsonResponse, registerFetchRoute } from '@miorin/dsh-http-bridge/host'
 import { SCENES_PATH, type MermaidRenderHostService } from '../lib/protocol.js'
 
-export const inject = ['connection']
+export const inject = ['connection'] satisfies (keyof Context)[]
+
+type PluginContext = Pick<Context, (typeof inject)[number] | 'effect' | 'provide'>
 
 export function createHostSceneRegistry(): MermaidRenderHostService {
   const counts = new Map<string, number>()
@@ -35,7 +37,7 @@ export function createHostSceneRegistry(): MermaidRenderHostService {
   }
 }
 
-export function apply(ctx: Context): void {
+export function apply(ctx: PluginContext): void {
   const registry = createHostSceneRegistry()
   ctx.provide('dshMermaidRenderHost', registry)
   registerFetchRoute(ctx, {

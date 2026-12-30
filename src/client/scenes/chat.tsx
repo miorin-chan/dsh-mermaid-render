@@ -17,7 +17,7 @@ const FENCE_KEYS = ['mermaid', 'mmd'] as const
 
 type FenceProps = PropsRuntime<typeof FENCE_SLOT> & HocShare<SlotMap[typeof FENCE_SLOT]>
 
-export function mountChatScene(ctx: Context, service: MermaidRenderService): () => void {
+export function mountChatScene(ctx: Pick<Context, 'slots'>, service: MermaidRenderService): () => void {
   const { DiagramCard } = service
   const Layer = ({ code, meta, streaming, children }: FenceProps): ReactNode => (
     <DiagramCard

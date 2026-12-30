@@ -24,7 +24,7 @@ declare module '@deepseek-ai/cordis' {
 }
 
 /** Register a subpath Host row's scene activation for the lifetime of `ctx`. */
-export function activateScene(ctx: Context, scene: string): void {
+export function activateScene(ctx: Pick<Context, 'dshMermaidRenderHost' | 'effect'>, scene: string): void {
   ctx.effect(() => ctx.dshMermaidRenderHost.activate(scene), `${PLUGIN_ID}: ${scene} scene`)
 }
 
