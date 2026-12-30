@@ -2,6 +2,10 @@
 
 All notable changes to `@miorin/dsh-mermaid-render` are documented in this file.
 
+## 0.1.4 — 2026-12-30
+
+- Read document previews from blobs and ignore stale reads when switching files or closing the preview.
+
 ## 0.1.3 — 2026-12-29
 
 - Expose per-row switches in atlas settings.
