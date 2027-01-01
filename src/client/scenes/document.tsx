@@ -20,6 +20,7 @@ type DecodedFile =
 export interface DecodedDocumentProps {
   readonly text: string
   readonly absolutePath: string | undefined
+  readonly resourceAddress?: string | undefined
   readonly t: (key: MermaidLabelKey) => string
 }
 
@@ -62,7 +63,7 @@ export function mountDocumentViewer(
         </div>
       )
     }
-    return <Content key={resourceAddress} text={decoded.text} absolutePath={absolutePath} t={t} />
+    return <Content key={resourceAddress} text={decoded.text} absolutePath={absolutePath} resourceAddress={resourceAddress} t={t} />
   }
 
   const services = ['documentPreviews'] satisfies (keyof Context)[]

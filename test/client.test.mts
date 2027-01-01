@@ -35,7 +35,7 @@ interface MermaidClientPlugin {
     parseFenceTitle: (meta: string | undefined) => string | undefined
     parseSvgDimensions: (svg: string) => { width: number; height: number }
     resolveCssValue: (raw: string, readVar: (name: string) => string) => string
-    resolveMarkdownImageUrl: (base: string, docPath: string | undefined, dest: string) => string | undefined
+    resolveMarkdownImageUrl: (base: string, docPath: string | undefined, dest: string, resourceAddress?: string) => string | undefined
     splitFrontmatter: (text: string) => { source: string; body: string } | undefined
     toMermaidRenderError: (err: unknown, fallback?: string) => {
       code: string; message: string; line?: number; snippet?: string
@@ -166,6 +166,53 @@ test('theme helpers recursively expand CSS variables, inline them onto SVG, and 
   assert.equal(plugin.__test.resolveMarkdownImageUrl('http://localhost:8080/', '/repo/spec.md', '//unc/share.png'), undefined)
   assert.equal(plugin.__test.resolveMarkdownImageUrl('http://localhost:8080/', '/repo/spec.md', '%E0%A4%A'), undefined)
   assert.equal(plugin.__test.resolveMarkdownImageUrl('file:///tmp/', '/repo/spec.md', './a.png'), undefined)
+
+  // Remote execution-host session file addresses forward sessionId and host query parameters.
+  assert.equal(
+    plugin.__test.resolveMarkdownImageUrl(
+      'http://localhost:8080/',
+      '/srv/docs/spec.md',
+      './img/chart.png',
+      'dsh-resource://file/session/sess%2F1/docs/spec.md?host=ssh%3Abox-1#top',
+    ),
+    'http://localhost:8080/api/file?path=%2Fsrv%2Fdocs%2F.%2Fimg%2Fchart.png&sessionId=sess%2F1&host=ssh%3Abox-1',
+  )
+  assert.equal(
+    plugin.__test.resolveMarkdownImageUrl(
+      'dsh-app://app/',
+      '/srv/docs/spec.md',
+      '/abs/pic.svg',
+      'dsh-resource://file/session/sess-1/docs/spec.md?host=remote-2',
+    ),
+    'dsh-app://app/api/file?path=%2Fabs%2Fpic.svg&sessionId=sess-1&host=remote-2',
+  )
+  assert.equal(
+    plugin.__test.resolveMarkdownImageUrl(
+      'http://localhost:8080/',
+      '/repo/docs/spec.md',
+      './local.png',
+      'dsh-resource://file/session/sess-1/docs/spec.md',
+    ),
+    'http://localhost:8080/api/file?path=%2Frepo%2Fdocs%2F.%2Flocal.png',
+  )
+  assert.equal(
+    plugin.__test.resolveMarkdownImageUrl(
+      'http://localhost:8080/',
+      '/repo/docs/spec.md',
+      './local.png',
+      'dsh-resource://file/absolute/repo/docs/spec.md',
+    ),
+    'http://localhost:8080/api/file?path=%2Frepo%2Fdocs%2F.%2Flocal.png',
+  )
+  assert.equal(
+    plugin.__test.resolveMarkdownImageUrl(
+      'http://localhost:8080/',
+      '/repo/docs/spec.md',
+      './local.png',
+      'dsh-resource://file/session/sess-1/docs/spec.md?host=%E0%A4%A',
+    ),
+    'http://localhost:8080/api/file?path=%2Frepo%2Fdocs%2F.%2Flocal.png',
+  )
 
   // applyMaxHeightAspect translates --dsh-mmd-max-h into an aspect-preserving max-width on svg.pele.
   const globalWithCs = globalThis as { getComputedStyle?: (el: unknown) => { getPropertyValue(name: string): string } }
