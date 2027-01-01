@@ -1,6 +1,6 @@
 {
   "name": "@miorin/dsh-mermaid-render",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "license": "MIT",
   "description": "Lightweight Mermaid rendering service and shared diagram card powered by Pele, with toggleable scene sub-plugins.",
   "type": "module",
